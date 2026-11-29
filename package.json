@@ -1,8 +1,9 @@
+
 {
   "name": "flying-arrow-whatsapp-bot",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "type": "module",
-  "description": "FLYING ARROW WhatsApp AI Bot with private admin dashboard",
+  "description": "FLYING ARROW Advanced WhatsApp AI Tournament Bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
