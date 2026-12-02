@@ -1,11 +1,26 @@
 {
   "name": "flying-arrow-whatsapp-bot",
-  "version": "3.0.0",
+  "version": "2.1.0",
   "type": "module",
   "description": "FLYING ARROW Advanced WhatsApp AI Tournament Bot",
   "main": "index.js",
-  "scripts": {"start": "node index.js"},
-  "engines": {"node": ">=20"},
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "whatsapp",
+    "bot",
+    "baileys",
+    "tournament",
+    "ai",
+    "flying-arrow"
+  ],
+  "author": "FLYING ARROW E-SPORTS",
+  "license": "MIT",
   "dependencies": {
     "@whiskeysockets/baileys": "6.7.24",
     "@supabase/supabase-js": "^2.49.1",
