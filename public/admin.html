@@ -1,42 +1,989 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071326">
-<title>FLYING ARROW | AI Control Center</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLYING ARROW | AI Admin</title>
 <style>
-:root{--bg:#071326;--panel:#0e2039;--panel2:#132b49;--line:#254565;--text:#edf5ff;--muted:#8fa9c8;--blue:#248cff;--cyan:#35d5ff;--green:#24d18b;--red:#ff6478;--gold:#ffc857;--shadow:0 18px 55px #0005}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#153b67 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:252px;padding:20px 14px;background:#08182cdd;border-right:1px solid var(--line);backdrop-filter:blur(18px);z-index:20;overflow:auto;transition:transform .3s cubic-bezier(.2,.8,.2,1)}.brand{padding:9px 10px 22px;border-bottom:1px solid var(--line)}.brand h2{margin:0;font-size:19px;letter-spacing:.8px;color:#72c2ff}.brand p{font-size:10px;letter-spacing:1.7px;color:var(--muted);margin:7px 0 0}.nav-title{margin:23px 10px 8px;color:#6685a8;font-size:10px;letter-spacing:1.6px}.nav button{width:100%;display:flex;align-items:center;gap:11px;border:1px solid transparent;background:transparent;color:#afc2db;padding:12px;border-radius:11px;text-align:left;margin:3px 0;font-size:13px;transition:background .2s,border .2s,transform .2s}.nav button:hover{background:#142d49;transform:translateX(3px)}.nav button.active{background:linear-gradient(110deg,#174c7d,#173553);border-color:#2b679b;color:white;box-shadow:inset 3px 0 #43baff}.main{margin-left:252px;min-width:0}.topbar{height:72px;position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 27px;background:#091a2fe8;border-bottom:1px solid var(--line);backdrop-filter:blur(16px)}.topbar h3{font-size:16px;margin:0}.top-actions{display:flex;align-items:center;gap:10px}.status{padding:8px 12px;border-radius:30px;background:#172f4a;color:var(--gold);font-size:11px}.content{max-width:1550px;margin:auto;padding:26px}.page{display:none;animation:pageIn .35s ease}.page.active{display:block}@keyframes pageIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}.heading{margin-bottom:20px}.heading h2{font-size:23px;margin:0 0 7px}.heading p{font-size:13px;color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,#112641f2,#0c1c32f5);border:1px solid var(--line);border-radius:17px;padding:18px;min-width:0;box-shadow:0 8px 30px #0002;transition:transform .22s,border-color .22s,box-shadow .22s}.card:hover{transform:translateY(-2px);border-color:#37648e;box-shadow:var(--shadow)}.stat-label{font-size:11px;letter-spacing:.8px;color:var(--muted)}.stat-value{font-size:27px;font-weight:800;margin-top:12px}.stat-foot{font-size:11px;color:var(--muted);margin-top:7px}.section{margin-top:19px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.section-head h3{font-size:14px;margin:0}.btn{border:1px solid #315577;background:#183653;color:white;padding:10px 14px;border-radius:10px;font-size:12px;transition:transform .18s,filter .18s,box-shadow .18s;position:relative;overflow:hidden}.btn:hover{filter:brightness(1.2);transform:translateY(-2px);box-shadow:0 7px 18px #0004}.btn:active{transform:translateY(0) scale(.97)}.primary{border-color:#248cff;background:linear-gradient(110deg,#1678e5,#26a8ef)}.success{background:linear-gradient(110deg,#11674f,#15976b);border-color:#20a77b}.danger{background:#762b3c;border-color:#a94358}.warning{background:#72521d;border-color:#96702b}.small{padding:7px 10px;font-size:11px}.field{margin:13px 0}.field label{display:block;font-size:12px;color:#b8cce3;margin-bottom:7px}input,textarea,select{width:100%;background:#08182b;color:white;border:1px solid #2a496b;border-radius:10px;padding:12px;outline:none;font-size:13px;transition:border .2s,box-shadow .2s}input:focus,textarea:focus,select:focus{border-color:#299cff;box-shadow:0 0 0 3px #248cff22}textarea{min-height:120px;resize:vertical;line-height:1.55}.row{display:grid;grid-template-columns:1fr 1fr;gap:13px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:600}td{color:#e0ebfa}.tag{padding:5px 8px;border-radius:20px;font-size:10px;background:#1b3857;color:#8ecaff;display:inline-block}.tag.green{background:#123e34;color:#55e4ad}.tag.red{background:#48202b;color:#ff8a9a}.tag.yellow{background:#493b1e;color:#ffda7e}.muted{color:var(--muted)}.notice{padding:13px;border:1px solid var(--line);background:#0a1a2e;border-radius:11px;color:var(--muted);font-size:12px;line-height:1.65}.qr-box{width:180px;max-width:100%;background:white;padding:8px;border-radius:12px;box-shadow:0 10px 30px #0004}.qr-box img{width:100%;display:block}.qr-placeholder{width:180px;height:180px;background:#08182b;border:1px dashed #426080;border-radius:12px;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.booking-list{display:grid;gap:12px}.booking{border:1px solid var(--line);background:#0b1c31;border-radius:13px;padding:15px;animation:pageIn .25s ease}.booking-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.booking h4{margin:0 0 8px;font-size:14px}.booking p{font-size:12px;color:var(--muted);margin:5px 0}.inbox{display:grid;grid-template-columns:300px 1fr;min-height:590px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#0b1b30}.chat-list{background:#09192c;border-right:1px solid var(--line);overflow:auto}.chat-list button{display:block;width:100%;text-align:left;padding:14px;background:transparent;border:0;border-bottom:1px solid #1a304b;color:white;transition:background .2s}.chat-list button:hover,.chat-list button.selected{background:#173653}.chat-list strong{display:block;font-size:12px;overflow-wrap:anywhere}.chat-list small{display:block;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-area{display:flex;flex-direction:column;min-width:0}.chat-head{padding:14px;border-bottom:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}.messages{padding:16px;flex:1;overflow:auto;max-height:470px;display:flex;flex-direction:column;gap:10px}.msg{max-width:82%;padding:10px 13px;border-radius:13px;font-size:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;animation:msgIn .2s ease}.msg.user{background:#1a304b;align-self:flex-start;border-bottom-left-radius:4px}.msg.assistant{background:#075b4b;align-self:flex-end;border-bottom-right-radius:4px}@keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}.reply{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}.reply input{flex:1;min-width:0}.empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}.toast{position:fixed;bottom:20px;right:20px;background:#173a5d;border:1px solid #3b6590;padding:13px 18px;border-radius:11px;font-size:12px;display:none;z-index:60;max-width:90%;box-shadow:var(--shadow);animation:toastIn .25s ease}@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}.mobile-menu{display:none}.footer{color:#6683a5;text-align:center;font-size:10px;padding:30px}.skeleton{height:13px;border-radius:9px;background:linear-gradient(90deg,#142b46,#254666,#142b46);background-size:200% 100%;animation:shine 1.4s infinite}@keyframes shine{to{background-position:-200% 0}}@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:740px){.sidebar{transform:translateX(-105%);width:260px;box-shadow:var(--shadow)}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.topbar{height:63px;padding:0 13px}.mobile-menu{display:inline-block}.content{padding:17px 12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:13px}.stat-value{font-size:21px}.row{grid-template-columns:1fr}.inbox{grid-template-columns:1fr;min-height:690px}.chat-list{max-height:190px;border-right:0;border-bottom:1px solid var(--line)}.messages{max-height:380px}.topbar h3{font-size:14px}.heading h2{font-size:20px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root{
+  --bg:#071326;
+  --panel:#101f37;
+  --panel2:#142844;
+  --border:#263e5d;
+  --text:#edf5ff;
+  --muted:#8da6c5;
+  --blue:#248cff;
+  --cyan:#35d5ff;
+  --green:#24d18b;
+  --red:#ff5d70;
+  --yellow:#ffc857;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{
+  width:245px;background:#09182d;border-right:1px solid var(--border);
+  padding:22px 14px;position:fixed;top:0;bottom:0;left:0;
+  overflow-y:auto;z-index:10;
+}
+.brand{padding:8px 10px 25px;border-bottom:1px solid var(--border)}
+.brand h2{font-size:19px;margin:0;color:#60b7ff}
+.brand p{font-size:11px;color:var(--muted);margin:7px 0 0}
+.nav-title{font-size:10px;color:#6684a8;margin:24px 10px 9px;letter-spacing:1.5px}
+.nav button{
+  width:100%;border:0;background:transparent;color:#a9bdd6;
+  text-align:left;padding:12px;border-radius:10px;margin:3px 0;
+  font-size:13px;display:flex;gap:10px;align-items:center;
+}
+.nav button:hover,.nav button.active{background:#173456;color:white}
+.main{margin-left:245px;width:calc(100% - 245px);min-width:0}
+.topbar{
+  height:70px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;background:#0a192d;position:sticky;top:0;z-index:5;
+}
+.topbar h3{margin:0;font-size:17px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.status{font-size:11px;padding:7px 10px;border-radius:20px;background:#172c45;color:var(--yellow)}
+.content{padding:25px;max-width:1500px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+.heading{margin-bottom:20px}
+.heading h2{margin:0 0 7px;font-size:22px}
+.heading p{color:var(--muted);font-size:13px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:18px;min-width:0}
+.stat-label{color:var(--muted);font-size:12px}
+.stat-value{font-size:27px;font-weight:800;margin-top:12px}
+.stat-foot{font-size:11px;color:var(--muted);margin-top:7px}
+.section{margin-top:20px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
+.section-head h3{font-size:15px;margin:0}
+.btn{
+  border:1px solid var(--border);background:#193453;color:white;
+  padding:10px 14px;border-radius:9px;font-size:12px;
+}
+.btn:hover{filter:brightness(1.2)}
+.primary{background:var(--blue);border-color:var(--blue)}
+.success{background:#126c50;border-color:#19845f}
+.danger{background:#772b3c;border-color:#9b3b50}
+.warning{background:#72521d;border-color:#96702b}
+.small{padding:7px 10px;font-size:11px}
+.field{margin:13px 0}
+.field label{display:block;font-size:12px;color:#b7cbe3;margin-bottom:7px}
+input,textarea,select{
+  width:100%;background:#09182c;color:white;
+  border:1px solid #2a4567;border-radius:9px;padding:12px;
+  outline:none;font-size:13px;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);font-size:12px}
+th{color:var(--muted);font-weight:600}
+td{color:#e0ebfa}
+.tag{padding:5px 8px;border-radius:20px;font-size:10px;background:#1b3857;color:#8ecaff;display:inline-block}
+.tag.green{background:#123e34;color:#55e4ad}
+.tag.red{background:#48202b;color:#ff8a9a}
+.tag.yellow{background:#493b1e;color:#ffda7e}
+.muted{color:var(--muted)}
+.notice{padding:12px;border:1px solid var(--border);background:#0b1a2e;border-radius:10px;color:var(--muted);font-size:12px;line-height:1.6}
+.qr-box{width:180px;max-width:100%;background:white;padding:8px;border-radius:12px}
+.qr-box img{width:100%;display:block}
+.qr-placeholder{
+  width:180px;height:180px;background:#09182c;border:1px dashed #426080;border-radius:12px;
+  display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:12px;
+}
+.booking-list{display:grid;gap:12px}
+.booking{border:1px solid var(--border);background:#0c1b30;border-radius:12px;padding:15px}
+.booking-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.booking h4{margin:0 0 8px;font-size:14px}
+.booking p{font-size:12px;color:var(--muted);margin:5px 0}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.inbox{display:grid;grid-template-columns:300px 1fr;min-height:570px;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.chat-list{background:#0a192c;border-right:1px solid var(--border);overflow-y:auto}
+.chat-list button{
+  display:block;width:100%;text-align:left;padding:14px;
+  background:transparent;border:0;border-bottom:1px solid #1a304b;color:white;
+}
+.chat-list button.selected{background:#173453}
+.chat-list strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.chat-list small{display:block;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-area{display:flex;flex-direction:column;min-width:0;background:#0b1a2e}
+.chat-head{padding:14px;border-bottom:1px solid var(--border);font-size:12px;overflow-wrap:anywhere}
+.messages{padding:15px;flex:1;overflow-y:auto;max-height:450px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.user{background:#1a304b;align-self:flex-start}
+.msg.assistant{background:#075b4b;align-self:flex-end}
+.reply{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
+.reply input{flex:1;min-width:0}
+.empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}
+.toast{
+  position:fixed;bottom:20px;right:20px;background:#173a5d;
+  border:1px solid #3b6590;padding:13px 18px;border-radius:10px;
+  font-size:12px;display:none;z-index:50;max-width:90%;
+}
+.mobile-menu{display:none}
+.footer{color:#6683a5;text-align:center;font-size:11px;padding:30px}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+  .sidebar{transform:translateX(-100%);transition:.2s;width:250px}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;width:100%}
+  .topbar{padding:0 14px;height:62px}
+  .mobile-menu{display:inline-block}
+  .content{padding:16px 12px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .card{padding:13px}
+  .stat-value{font-size:22px}
+  .row{grid-template-columns:1fr}
+  .inbox{grid-template-columns:1fr;min-height:650px}
+  .chat-list{max-height:190px;border-right:0;border-bottom:1px solid var(--border)}
+  .messages{max-height:350px}
+  .topbar h3{font-size:14px}
+}
 </style>
-</head><body>
-<div class="app"><aside class="sidebar" id="sidebar"><div class="brand"><h2>FLYING ARROW</h2><p>AI TOURNAMENT CONTROL CENTER</p></div><nav class="nav"><div class="nav-title">MAIN MENU</div><button class="active" data-page="overview">◈ Overview</button><button data-page="whatsapp">◉ WhatsApp Connection</button><button data-page="inbox">▤ Live Inbox</button><button data-page="bookings">▣ Pending Bookings</button><div class="nav-title">BOT MANAGEMENT</div><button data-page="knowledge">✧ AI Knowledge</button><button data-page="payment">৳ Payment & QR</button><button data-page="slots">▦ Slot Manager</button><button data-page="links">↗ Group Links</button><div class="nav-title">ACCOUNT</div><button id="logoutBtn">⇥ Logout</button></nav></aside>
-<main class="main"><header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="btn mobile-menu" id="menuBtn">☰</button><h3 id="pageTitle">Overview</h3></div><div class="top-actions"><span class="status" id="topStatus">Checking...</span><button class="btn small" id="refreshBtn">↻ Refresh</button></div></header><div class="content">
-<section class="page active" id="page-overview"><div class="heading"><h2>Welcome to FLYING ARROW ❤️</h2><p>Your private WhatsApp tournament AI control panel.</p></div><div class="grid"><div class="card"><div class="stat-label">WHATSAPP STATUS</div><div class="stat-value" id="statWhatsApp">...</div><div class="stat-foot">Connection status</div></div><div class="card"><div class="stat-label">DATABASE</div><div class="stat-value" id="statDatabase">...</div><div class="stat-foot">Supabase connection</div></div><div class="card"><div class="stat-label">TOTAL CHATS</div><div class="stat-value" id="statChats">0</div><div class="stat-foot">Recent conversations</div></div><div class="card"><div class="stat-label">PENDING BOOKINGS</div><div class="stat-value" id="statBookings">0</div><div class="stat-foot">Waiting for admin action</div></div></div><div class="section grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="card"><div class="section-head"><h3>WhatsApp Connection</h3><span class="tag" id="overviewConnection">Checking</span></div><p class="muted" style="font-size:12px">Scan QR to connect WhatsApp.</p><div id="overviewQR" class="qr-placeholder">QR will appear here</div><p class="muted" style="font-size:11px" id="overviewQRText">Waiting for QR...</p></div><div class="card"><h3 style="font-size:14px">Quick Actions</h3><div class="actions"><button class="btn primary" onclick="showPage('inbox')">Open Inbox</button><button class="btn" onclick="showPage('bookings')">Bookings</button><button class="btn" onclick="showPage('slots')">Manage Slots</button><button class="btn" onclick="showPage('knowledge')">AI Knowledge</button></div><div class="notice" style="margin-top:18px">Keep your WhatsApp session active. Never share your admin login or Supabase service key.</div></div></div></section>
-<section class="page" id="page-whatsapp"><div class="heading"><h2>WhatsApp Connection</h2><p>Scan QR using WhatsApp Linked Devices.</p></div><div class="card"><div class="section-head"><h3>Connection Status</h3><button class="btn small" onclick="loadStatus()">↻ Check Status</button></div><p id="waStatusText" class="muted">Loading...</p><div id="waQR" class="qr-placeholder">Waiting for QR...</div><p class="muted" style="font-size:11px;margin-top:12px" id="waQRText">QR appears when pairing is required.</p><div class="notice" style="margin-top:15px">1. Open WhatsApp on your phone.<br>2. Go to Linked Devices.<br>3. Select Link a Device.<br>4. Scan the QR shown here.</div></div></section>
-<section class="page" id="page-knowledge"><div class="heading"><h2>AI Knowledge & Instructions</h2><p>Control the bot's personality, knowledge and response rules.</p></div><div class="card"><div class="field"><label>MAIN AI PROMPT / KNOWLEDGE</label><textarea id="mainPrompt" rows="18" placeholder="Write tournament rules, reply style and instructions..."></textarea></div><div class="notice">এখানে বটের আচরণ, Tournament Rules, Payment Process ও Admin Instructions লিখুন। Live Slot তথ্য Database থেকে নেওয়া হয়।</div><div class="actions"><button class="btn primary" id="saveKnowledge">Save AI Knowledge</button><button class="btn" id="reloadKnowledge">Reload</button></div></div></section>
-<section class="page" id="page-payment"><div class="heading"><h2>Payment & QR Settings</h2><p>Manage payment numbers and customer QR.</p></div><div class="card"><h3 style="font-size:14px">Payment Numbers</h3><div class="row"><div class="field"><label>bKash Number</label><input id="bkash" placeholder="bKash number"></div><div class="field"><label>Nagad Number</label><input id="nagad" placeholder="Nagad number"></div></div><div class="field"><label>Rocket Number</label><input id="rocket" placeholder="Rocket number"></div><div class="actions"><button class="btn primary" id="savePayment">Save Payment Details</button></div></div><div class="card section"><h3 style="font-size:14px">Payment QR Image</h3><div id="paymentQRPreview" class="qr-placeholder">No QR loaded</div><div class="field"><label>Upload QR (PNG/JPG/WEBP, max 2MB)</label><input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp"></div><button class="btn primary" id="uploadQR">Upload Payment QR</button></div></section>
-<section class="page" id="page-slots"><div class="heading"><h2>Live Slot Manager</h2><p>Each match capacity: 12 slots.</p></div><div class="card"><div class="section-head"><h3>Match Schedule</h3><button class="btn small" id="reloadSlots">↻ Reload</button></div><div class="table-wrap"><table><thead><tr><th>Match</th><th>Price (TK)</th><th>Booked</th><th>Status</th><th>Action</th></tr></thead><tbody id="slotTable"><tr><td colspan="5">Loading slots...</td></tr></tbody></table></div></div></section>
-<section class="page" id="page-links"><div class="heading"><h2>Group Links</h2><p>Manage correct group link for each match.</p></div><div class="card"><div id="linksContainer">Loading group links...</div><div class="actions"><button class="btn primary" id="saveLinks">Save Group Links</button></div></div></section>
-<section class="page" id="page-bookings"><div class="heading"><h2>Booking Management</h2><p>Review customer team information and payment screenshots.</p></div><div class="card"><div class="section-head"><h3>Bookings</h3><button class="btn small" id="reloadBookings">↻ Reload</button></div><div id="bookingList" class="booking-list"><div class="empty">Loading bookings...</div></div></div></section>
-<section class="page" id="page-inbox"><div class="heading"><h2>Live WhatsApp Inbox</h2><p>Read customer messages and reply manually.</p></div><div class="inbox"><div class="chat-list" id="chatList"><div class="empty">Loading chats...</div></div><div class="chat-area"><div class="chat-head" id="chatHead">Select a conversation</div><div class="messages" id="messages"><div class="empty">Choose a chat to view messages.</div></div><form class="reply" id="replyForm"><input id="replyText" placeholder="Write a message..." autocomplete="off" disabled><button class="btn primary" id="sendReply" disabled>Send</button></form></div></div></section>
-<div class="footer">FLYING ARROW E-SPORTS • PRIVATE ADMIN CONTROL CENTER</div></div></main></div><div class="toast" id="toast"></div>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h2>FLYING ARROW</h2>
+      <p>AI TOURNAMENT CONTROL CENTER</p>
+    </div>
+    <div class="nav-title">MAIN MENU</div>
+    <div class="nav">
+      <button data-page="overview" class="active">◈ Overview</button>
+      <button data-page="whatsapp">◉ WhatsApp Connection</button>
+      <button data-page="inbox">▤ Live Inbox</button>
+      <button data-page="bookings">▣ Pending Bookings</button>
+      <div class="nav-title">BOT MANAGEMENT</div>
+      <button data-page="knowledge">✧ AI Knowledge</button>
+      <button data-page="payment">৳ Payment & QR</button>
+      <button data-page="slots">▦ Slot Manager</button>
+      <button data-page="links">↗ Group Links</button>
+      <div class="nav-title">ACCOUNT</div>
+      <button id="logoutBtn">⇥ Logout</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn small mobile-menu" id="menuBtn">☰</button>
+        <h3 id="pageTitle">Overview</h3>
+      </div>
+      <div class="top-actions">
+        <div class="status" id="topStatus">Checking...</div>
+        <button class="btn small" id="refreshBtn">↻ Refresh</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- ============ OVERVIEW ============ -->
+      <section class="page active" id="page-overview">
+        <div class="heading">
+          <h2>Welcome to FLYING ARROW ❤️</h2>
+          <p>Your private WhatsApp tournament AI control panel.</p>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <div class="stat-label">WHATSAPP STATUS</div>
+            <div class="stat-value" id="statWhatsApp">...</div>
+            <div class="stat-foot">Connection status</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">DATABASE</div>
+            <div class="stat-value" id="statDatabase">...</div>
+            <div class="stat-foot">Supabase connection</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">TOTAL CHATS</div>
+            <div class="stat-value" id="statChats">0</div>
+            <div class="stat-foot">Recent conversations</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">PENDING BOOKINGS</div>
+            <div class="stat-value" id="statBookings">0</div>
+            <div class="stat-foot">Waiting for admin action</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>WhatsApp Connection</h3></div>
+          <div class="card">
+            <p class="muted" id="overviewConnection">Checking...</p>
+            <div style="margin-top:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+              <div id="overviewQR" class="qr-placeholder">Waiting for QR...</div>
+              <div style="flex:1;min-width:200px">
+                <p class="muted" id="overviewQRText">No QR currently available</p>
+                <button class="btn primary small" style="margin-top:10px" onclick="showPage('whatsapp')">Open Connection Page</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><h3>Quick Actions</h3></div>
+          <div class="actions">
+            <button class="btn primary" onclick="showPage('inbox')">Open Live Inbox</button>
+            <button class="btn" onclick="showPage('bookings')">Check Bookings</button>
+            <button class="btn" onclick="showPage('slots')">Manage Slots</button>
+            <button class="btn" onclick="showPage('knowledge')">Edit AI Knowledge</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="notice">
+            Keep your WhatsApp session active. Do not share your admin login or Supabase service key.
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ WHATSAPP ============ -->
+      <section class="page" id="page-whatsapp">
+        <div class="heading">
+          <h2>WhatsApp Connection</h2>
+          <p>Scan the QR code to connect your tournament WhatsApp.</p>
+        </div>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <div class="card">
+            <div class="stat-label">Connection Status</div>
+            <p style="font-size:14px;margin:10px 0" id="waStatusText">Loading...</p>
+            <button class="btn primary small" onclick="loadStatus()">↻ Check Status</button>
+          </div>
+          <div class="card">
+            <div class="stat-label">QR Code</div>
+            <div style="margin-top:12px" id="waQR" class="qr-placeholder">Waiting for QR...</div>
+            <p class="muted" style="margin-top:10px" id="waQRText">QR appears when WhatsApp requests pairing.</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="notice">
+            1. Open WhatsApp on your phone.<br>
+            2. Go to Linked Devices.<br>
+            3. Select Link a Device.<br>
+            4. Scan the QR shown here.
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ KNOWLEDGE ============ -->
+      <section class="page" id="page-knowledge">
+        <div class="heading">
+          <h2>AI Knowledge & Instructions</h2>
+          <p>Write your tournament rules and bot behavior in natural language.</p>
+        </div>
+        <div class="card">
+          <div class="field">
+            <label>MAIN AI PROMPT / KNOWLEDGE</label>
+            <textarea id="mainPrompt" rows="18" placeholder="এখানে আপনার বটকে কীভাবে কথা বলতে হবে, কোন Slot কত টাকা, Payment Process, Team Form এবং Admin Rules—সব স্বাভাবিক ভাষায় লিখতে পারবেন।"></textarea>
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="saveKnowledge">Save AI Knowledge</button>
+            <button class="btn" id="reloadKnowledge">Reload</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAYMENT ============ -->
+      <section class="page" id="page-payment">
+        <div class="heading">
+          <h2>Payment & QR Settings</h2>
+          <p>Manage payment numbers and customer payment QR.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 12px;font-size:15px">Payment Numbers</h3>
+          <div class="field">
+            <label>bKash Number</label>
+            <input id="bkash" placeholder="01XXXXXXXXX">
+          </div>
+          <div class="field">
+            <label>Nagad Number</label>
+            <input id="nagad" placeholder="01XXXXXXXXX">
+          </div>
+          <div class="field">
+            <label>Rocket Number</label>
+            <input id="rocket" placeholder="01XXXXXXXXX">
+          </div>
+          <div class="actions">
+            <button class="btn primary" id="savePayment">Save Payment Details</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="card">
+            <h3 style="margin:0 0 12px;font-size:15px">Payment QR Image</h3>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+              <div id="paymentQRPreview" class="qr-placeholder">No QR loaded</div>
+              <div style="flex:1;min-width:220px">
+                <div class="field">
+                  <label>Upload New Payment QR (PNG/JPG/WEBP, max 2MB)</label>
+                  <input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp">
+                </div>
+                <button class="btn primary" id="uploadQR">Upload Payment QR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SLOTS ============ -->
+      <section class="page" id="page-slots">
+        <div class="heading">
+          <h2>Live Slot Manager</h2>
+          <p>Each match has a maximum capacity of 12 slots.</p>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <h3>Match Schedule</h3>
+            <button class="btn small" id="reloadSlots">↻ Reload</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Match</th>
+                  <th>Price (TK)</th>
+                  <th>Booked</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="slotTable">
+                <tr><td colspan="5">Loading slots...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LINKS ============ -->
+      <section class="page" id="page-links">
+        <div class="heading">
+          <h2>Group Links</h2>
+          <p>Manage the correct group link for each match.</p>
+        </div>
+        <div class="card">
+          <div id="linksContainer">Loading group links...</div>
+          <div class="actions">
+            <button class="btn primary" id="saveLinks">Save Group Links</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ BOOKINGS ============ -->
+      <section class="page" id="page-bookings">
+        <div class="heading">
+          <h2>Booking Management</h2>
+          <p>Review customer team information and payment screenshots.</p>
+        </div>
+        <div class="card">
+          <div class="section-head">
+            <h3>Pending Bookings</h3>
+            <button class="btn small" id="reloadBookings">↻ Reload</button>
+          </div>
+          <div class="booking-list" id="bookingList">
+            Loading bookings...
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ INBOX ============ -->
+      <section class="page" id="page-inbox">
+        <div class="heading">
+          <h2>Live WhatsApp Inbox</h2>
+          <p>Read customer messages and reply manually as admin.</p>
+        </div>
+        <div class="inbox">
+          <div class="chat-list" id="chatList">
+            <div class="empty">Loading chats...</div>
+          </div>
+          <div class="chat-area">
+            <div class="chat-head" id="chatHead">Select a conversation</div>
+            <div class="messages" id="messages">
+              <div class="empty">Choose a chat to view messages.</div>
+            </div>
+            <form class="reply" id="replyForm">
+              <input id="replyText" placeholder="Type a reply..." disabled>
+              <button class="btn primary small" type="submit" id="sendReply" disabled>Send</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer">FLYING ARROW E-SPORTS • PRIVATE ADMIN CONTROL CENTER</div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-const $=id=>document.getElementById(id);let currentSettings={},currentChats=[],currentJid=null,currentSlots=[],currentBookings=[];
-const SLOT_NAMES={'3_pm':'3 PM','8_pm':'8 PM','9_pm_scam':'9 PM SCRIM','9_pm_champion_rush':'9 PM CHAMPION RUSH','10_pm':'10 PM','11_pm':'11 PM','12_pm':'12 PM'};
-function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.display='none',3200)}
-async function api(url,options={}){const r=await fetch(url,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(r.status===401){location.href='/login';throw Error('Session expired')}if(!r.ok)throw Error(d.error||'Request failed');return d}
-function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.remove('active'));$('page-'+name)?.classList.add('active');document.querySelector(`[data-page="${name}"]`)?.classList.add('active');const titles={overview:'Overview',whatsapp:'WhatsApp Connection',inbox:'Live Inbox',bookings:'Pending Bookings',knowledge:'AI Knowledge',payment:'Payment & QR',slots:'Slot Manager',links:'Group Links'};$('pageTitle').textContent=titles[name]||'Dashboard';$('sidebar').classList.remove('open');if(name==='inbox')loadChats();if(name==='bookings')loadBookings();if(name==='slots')loadSlots();if(name==='whatsapp')loadStatus()}
-document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));$('menuBtn').onclick=()=>$('sidebar').classList.toggle('open');$('logoutBtn').onclick=async()=>{try{await api('/api/logout',{method:'POST'});location.href='/login'}catch(e){toast(e.message)}};$('refreshBtn').onclick=async()=>{await refreshAll();toast('Dashboard refreshed')};
-async function loadStatus(){try{const d=await api('/api/status'),ok=d.whatsappConnected;$('topStatus').textContent=ok?'WhatsApp Connected':d.status;$('topStatus').style.color=ok?'#55e4ad':'#ffda7e';$('statWhatsApp').textContent=ok?'ONLINE':'OFFLINE';$('statWhatsApp').style.color=ok?'#24d18b':'#ff6478';$('statDatabase').textContent=d.database==='online'?'ONLINE':'OFFLINE';$('statDatabase').style.color=d.database==='online'?'#24d18b':'#ff6478';$('overviewConnection').textContent=d.status;$('waStatusText').textContent='Status: '+d.status;const q=await api('/api/qr');renderQR(q.qr)}catch(e){$('topStatus').textContent='Connection Error';$('waStatusText').textContent=e.message}}
-function renderQR(q){[$('waQR'),$('overviewQR')].forEach(b=>{if(q){b.className='qr-box';b.replaceChildren();const i=document.createElement('img');i.src=q;i.alt='WhatsApp QR';b.append(i)}else{b.className='qr-placeholder';b.textContent='WhatsApp QR not currently required'}});$('waQRText').textContent=q?'Scan using WhatsApp Linked Devices.':'QR hidden when connected or waiting for pairing.';$('overviewQRText').textContent=q?'Scan to connect WhatsApp':'No QR currently available'}
-async function loadSettings(){try{const d=await api('/api/settings');currentSettings=d.settings||{};const p=currentSettings.payment_details||{};$('mainPrompt').value=currentSettings.main_prompt||'';$('bkash').value=typeof p==='object'?p.bkash||'':String(p).match(/bKash:\s*(.+)/i)?.[1]||'';$('nagad').value=typeof p==='object'?p.nagad||'':String(p).match(/Nagad:\s*(.+)/i)?.[1]||'';$('rocket').value=typeof p==='object'?p.rocket||'':String(p).match(/Rocket:\s*(.+)/i)?.[1]||'';const q=currentSettings.payment_qr_url;$('paymentQRPreview').replaceChildren();if(q){$('paymentQRPreview').className='qr-box';const i=document.createElement('img');i.src=q;i.alt='Payment QR';$('paymentQRPreview').append(i)}else{$('paymentQRPreview').className='qr-placeholder';$('paymentQRPreview').textContent='No QR uploaded'}renderLinks(currentSettings.group_links||{})}catch(e){toast('Settings: '+e.message)}}
-$('saveKnowledge').onclick=async()=>{try{await api('/api/settings',{method:'PUT',body:JSON.stringify({main_prompt:$('mainPrompt').value})});toast('AI Knowledge saved')}catch(e){toast(e.message)}};$('reloadKnowledge').onclick=loadSettings;
-$('savePayment').onclick=async()=>{try{const payment_details={bkash:$('bkash').value.trim(),nagad:$('nagad').value.trim(),rocket:$('rocket').value.trim()};await api('/api/settings',{method:'PUT',body:JSON.stringify({payment_details})});currentSettings.payment_details=payment_details;toast('Payment details saved')}catch(e){toast(e.message)}};
-$('uploadQR').onclick=()=>{const f=$('qrFile').files[0];if(!f)return toast('Please select a QR image');if(f.size>2*1024*1024)return toast('Maximum image size is 2MB');const rd=new FileReader();rd.onload=async()=>{try{const d=await api('/api/settings/payment-qr',{method:'POST',body:JSON.stringify({imageData:rd.result,mimeType:f.type})});currentSettings.payment_qr_url=d.payment_qr_url;await loadSettings();$('qrFile').value='';toast('Payment QR uploaded')}catch(e){toast(e.message)}};rd.onerror=()=>toast('Could not read image');rd.readAsDataURL(f)};
-async function loadSlots(){try{const d=await api('/api/slots');currentSlots=d.slots||[];renderSlots()}catch(e){$('slotTable').innerHTML=`<tr><td colspan="5">${escapeHTML(e.message)}</td></tr>`}}function renderSlots(){if(!currentSlots.length){$('slotTable').innerHTML='<tr><td colspan="5">No slots found. Check slot_schedules table.</td></tr>';return}$('slotTable').innerHTML=currentSlots.map(s=>{const k=s.slot_key,n=SLOT_NAMES[k]||k;return `<tr><td><strong>${escapeHTML(n)}</strong></td><td><input style="width:85px" type="number" min="1" id="price-${escapeHTML(k)}" value="${Number(s.price_tk??20)}"></td><td><input style="width:85px" type="number" min="0" max="12" id="booked-${escapeHTML(k)}" value="${Number(s.booked_slots??0)}"></td><td><select id="status-${escapeHTML(k)}" style="width:120px"><option ${s.status==='AVAILABLE'?'selected':''}>AVAILABLE</option><option ${s.status==='FULL'?'selected':''}>FULL</option><option ${s.status==='OFF'?'selected':''}>OFF</option></select></td><td><button class="btn primary small" onclick="saveSlot('${escapeHTML(k)}')">Save</button></td></tr>`}).join('')}
-async function saveSlot(k){try{const price=Number($('price-'+k).value),booked=Number($('booked-'+k).value),status=$('status-'+k).value;if(!Number.isInteger(price)||price<1)throw Error('Invalid price');if(!Number.isInteger(booked)||booked<0||booked>12)throw Error('Booked slots must be 0-12');await api('/api/slots/'+encodeURIComponent(k),{method:'PUT',body:JSON.stringify({price_tk:price,booked_slots:booked,status})});toast('Slot updated: '+SLOT_NAMES[k]);loadSlots()}catch(e){toast(e.message)}}$('reloadSlots').onclick=loadSlots;
-function renderLinks(links){$('linksContainer').innerHTML=Object.entries(SLOT_NAMES).map(([k,n])=>`<div class="field"><label>${escapeHTML(n)} GROUP LINK</label><input data-link-key="${k}" value="${escapeHTML(links[k]||'')}" placeholder="https://chat.whatsapp.com/..."></div>`).join('')}$('saveLinks').onclick=async()=>{try{const links={};document.querySelectorAll('[data-link-key]').forEach(i=>links[i.dataset.linkKey]=i.value.trim());await api('/api/settings',{method:'PUT',body:JSON.stringify({group_links:links})});currentSettings.group_links=links;toast('Group links saved')}catch(e){toast(e.message)}};
-async function loadBookings(){try{const d=await api('/api/bookings');currentBookings=d.bookings||[];$('statBookings').textContent=currentBookings.filter(b=>b.stage==='PENDING_ADMIN').length;renderBookings()}catch(e){$('bookingList').innerHTML=`<div class="empty">${escapeHTML(e.message)}</div>`}}function renderBookings(){if(!currentBookings.length){$('bookingList').innerHTML='<div class="empty">No bookings found.</div>';return}$('bookingList').innerHTML=currentBookings.map(b=>{const jid=b.jid||'',pending=b.stage==='PENDING_ADMIN';return `<div class="booking"><div class="booking-top"><div><h4>${escapeHTML(b.team_name||'Team information pending')}</h4><p>Customer: ${escapeHTML(jid)}</p><p>Slot: ${escapeHTML(SLOT_NAMES[b.selected_slot_key]||b.selected_slot_key||'Not selected')}</p><p>Stage: <span class="tag ${pending?'yellow':b.stage==='APPROVED'?'green':'red'}">${escapeHTML(b.stage||'UNKNOWN')}</span></p></div><div class="actions" style="margin-top:0"><button class="btn small" onclick="viewScreenshot('${escapeHTML(jid)}')">View Screenshot</button></div></div><div class="notice" style="margin-top:10px">IGL: ${escapeHTML(b.igl_name||'-')}<br>Players: ${escapeHTML(b.player_names||'-')}<br>Payment Last Digits: ${escapeHTML(b.payment_last4||'-')}<br>Payment Number: ${escapeHTML(b.payment_number||'-')}</div>${pending?`<div class="actions"><button class="btn success small" onclick="approveBooking('${escapeHTML(jid)}')">Approve & Send Group Link</button><button class="btn danger small" onclick="rejectBooking('${escapeHTML(jid)}')">Reject</button></div>`:''}</div>`}).join('')}
-async function viewScreenshot(j){try{const d=await api('/api/bookings/'+encodeURIComponent(j)+'/screenshot');window.open(d.url,'_blank','noopener')}catch(e){toast(e.message)}}async function approveBooking(j){if(!confirm('Approve booking and send group link?'))return;try{await api('/api/bookings/'+encodeURIComponent(j)+'/approve',{method:'POST',body:'{}'});toast('Booking approved');loadBookings()}catch(e){toast(e.message)}}async function rejectBooking(j){if(!confirm('Reject this booking?'))return;try{await api('/api/bookings/'+encodeURIComponent(j)+'/reject',{method:'POST',body:'{}'});toast('Booking rejected');loadBookings()}catch(e){toast(e.message)}}$('reloadBookings').onclick=loadBookings;
-async function loadChats(){try{const d=await api('/api/chats');currentChats=d.chats||[];$('statChats').textContent=currentChats.length;renderChatList()}catch(e){$('chatList').innerHTML=`<div class="empty">${escapeHTML(e.message)}</div>`}}function renderChatList(){if(!currentChats.length){$('chatList').innerHTML='<div class="empty">No conversations yet.</div>';return}$('chatList').innerHTML=currentChats.map(c=>`<button class="${currentJid===c.jid?'selected':''}" onclick="openChat('${escapeHTML(c.jid)}')"><strong>${escapeHTML(c.jid)}</strong><small>${escapeHTML(c.lastMessage||'No message')}</small></button>`).join('')}async function openChat(j){currentJid=j;$('chatHead').textContent=j;$('replyText').disabled=false;$('sendReply').disabled=false;renderChatList();await loadMessages(j)}async function loadMessages(j){try{const d=await api('/api/chats/'+encodeURIComponent(j)),m=d.messages||[];if(!m.length){$('messages').innerHTML='<div class="empty">No messages.</div>';return}$('messages').innerHTML=m.map(x=>`<div class="msg ${x.role==='user'?'user':'assistant'}">${escapeHTML(x.content||'')}</div>`).join('');$('messages').scrollTop=$('messages').scrollHeight}catch(e){$('messages').innerHTML=`<div class="empty">${escapeHTML(e.message)}</div>`}}
-$('replyForm').onsubmit=async e=>{e.preventDefault();const message=$('replyText').value.trim();if(!message||!currentJid)return;$('sendReply').disabled=true;try{await api('/api/chats/'+encodeURIComponent(currentJid)+'/reply',{method:'POST',body:JSON.stringify({message})});$('replyText').value='';await loadMessages(currentJid);await loadChats();toast('Message sent')}catch(e){toast(e.message)}finally{$('sendReply').disabled=false}};
-function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}async function refreshAll(){await Promise.allSettled([loadStatus(),loadSettings(),loadChats(),loadBookings(),loadSlots()])}async function initialize(){await refreshAll();setInterval(async()=>{await loadStatus();if($('page-inbox').classList.contains('active')){await loadChats();if(currentJid)await loadMessages(currentJid)}if($('page-bookings').classList.contains('active'))await loadBookings()},12000)}initialize();
-</script></body></html>
+const $ = (id) => document.getElementById(id);
+
+let currentSettings = {};
+let currentChats = [];
+let currentJid = null;
+let currentSlots = [];
+let currentBookings = [];
+let chatRefreshTimer = null;
+
+const SLOT_NAMES = {
+  "3_pm": "3 PM",
+  "8_pm": "8 PM",
+  "9_pm_scam": "9 PM SCRIM",
+  "9_pm_champion_rush": "9 PM CHAMPION RUSH",
+  "10_pm": "10 PM",
+  "11_pm": "11 PM",
+  "12_pm": "12 PM"
+};
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (el.style.display = "none"), 3000);
+}
+
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  let data = {};
+  try { data = await response.json(); } catch {}
+
+  if (response.status === 401) {
+    location.href = "/login";
+    throw Error("Session expired");
+  }
+
+  if (!response.ok) {
+    throw Error(data.error || "Request failed");
+  }
+
+  return data;
+}
+
+function showPage(name) {
+  document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+  document.querySelectorAll(".nav button[data-page]").forEach((b) => b.classList.remove("active"));
+
+  const page = $("page-" + name);
+  if (page) page.classList.add("active");
+
+  const nav = document.querySelector(`[data-page="${name}"]`);
+  if (nav) nav.classList.add("active");
+
+  const titles = {
+    overview: "Overview",
+    whatsapp: "WhatsApp Connection",
+    inbox: "Live Inbox",
+    bookings: "Pending Bookings",
+    knowledge: "AI Knowledge",
+    payment: "Payment & QR",
+    slots: "Slot Manager",
+    links: "Group Links"
+  };
+
+  $("pageTitle").textContent = titles[name] || "Dashboard";
+  $("sidebar").classList.remove("open");
+
+  if (name === "inbox") loadChats();
+  if (name === "bookings") loadBookings();
+  if (name === "slots") loadSlots();
+  if (name === "whatsapp") loadStatus();
+}
+
+// Global exposure for inline handlers
+window.showPage = showPage;
+
+document.querySelectorAll(".nav button[data-page]").forEach((btn) => {
+  btn.addEventListener("click", () => showPage(btn.dataset.page));
+});
+
+$("menuBtn").onclick = () => $("sidebar").classList.toggle("open");
+
+$("logoutBtn").onclick = async () => {
+  try {
+    await api("/api/logout", { method: "POST" });
+    location.href = "/login";
+  } catch (e) { toast(e.message); }
+};
+
+$("refreshBtn").onclick = async () => {
+  await refreshAll();
+  toast("Dashboard refreshed");
+};
+
+// ================= STATUS =================
+
+async function loadStatus() {
+  try {
+    const d = await api("/api/status");
+    const connected = d.whatsappConnected;
+
+    $("topStatus").textContent = connected ? "WhatsApp Connected" : d.status;
+    $("topStatus").style.color = connected ? "#55e4ad" : "#ffda7e";
+
+    $("statWhatsApp").textContent = connected ? "ONLINE" : "OFFLINE";
+    $("statWhatsApp").style.color = connected ? "#24d18b" : "#ff5d70";
+
+    $("statDatabase").textContent = d.database === "online" ? "ONLINE" : "OFFLINE";
+    $("statDatabase").style.color = d.database === "online" ? "#24d18b" : "#ff5d70";
+
+    $("overviewConnection").textContent = d.status;
+    $("waStatusText").textContent = "Status: " + d.status;
+
+    const q = await api("/api/qr");
+    renderQR(q.qr);
+  } catch (e) {
+    $("topStatus").textContent = "Connection Error";
+    $("waStatusText").textContent = e.message;
+  }
+}
+
+function renderQR(qr) {
+  const boxes = [$("waQR"), $("overviewQR")];
+
+  boxes.forEach((box) => {
+    if (!box) return;
+    if (qr) {
+      box.className = "qr-box";
+      box.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = qr;
+      img.alt = "WhatsApp QR Code";
+      box.appendChild(img);
+    } else {
+      box.className = "qr-placeholder";
+      box.textContent = "WhatsApp QR not required";
+    }
+  });
+
+  $("waQRText").textContent = qr
+    ? "Scan this QR using WhatsApp Linked Devices."
+    : "QR is hidden when connected or waiting for a new pairing request.";
+
+  $("overviewQRText").textContent = qr
+    ? "Scan to connect WhatsApp"
+    : "No QR currently available";
+}
+
+// ================= SETTINGS =================
+
+async function loadSettings() {
+  try {
+    const d = await api("/api/settings");
+    currentSettings = d.settings || {};
+
+    const p = currentSettings.payment_details || {};
+    $("mainPrompt").value = currentSettings.main_prompt || "";
+    $("bkash").value = p.bkash || "";
+    $("nagad").value = p.nagad || "";
+    $("rocket").value = p.rocket || "";
+
+    const qr = currentSettings.payment_qr_url;
+    const preview = $("paymentQRPreview");
+
+    if (qr) {
+      preview.className = "qr-box";
+      preview.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = qr;
+      img.alt = "Payment QR";
+      preview.appendChild(img);
+    } else {
+      preview.className = "qr-placeholder";
+      preview.textContent = "No QR uploaded";
+    }
+
+    renderLinks(currentSettings.group_links || {});
+  } catch (e) {
+    toast("Settings: " + e.message);
+  }
+}
+
+$("saveKnowledge").onclick = async () => {
+  try {
+    await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({ main_prompt: $("mainPrompt").value })
+    });
+    toast("AI Knowledge saved successfully");
+  } catch (e) { toast(e.message); }
+};
+
+$("reloadKnowledge").onclick = loadSettings;
+
+$("savePayment").onclick = async () => {
+  try {
+    const payment_details = {
+      ...(currentSettings.payment_details || {}),
+      bkash: $("bkash").value.trim(),
+      nagad: $("nagad").value.trim(),
+      rocket: $("rocket").value.trim()
+    };
+    await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({ payment_details })
+    });
+    currentSettings.payment_details = payment_details;
+    toast("Payment details saved");
+  } catch (e) { toast(e.message); }
+};
+
+// ================= QR UPLOAD =================
+
+$("uploadQR").onclick = async () => {
+  const file = $("qrFile").files[0];
+  if (!file) return toast("Please select a QR image");
+  if (file.size > 2 * 1024 * 1024) return toast("Maximum image size is 2MB");
+
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const result = await api("/api/settings/payment-qr", {
+        method: "POST",
+        body: JSON.stringify({
+          imageData: reader.result,
+          mimeType: file.type
+        })
+      });
+      currentSettings.payment_qr_url = result.payment_qr_url;
+      await loadSettings();
+      $("qrFile").value = "";
+      toast("Payment QR uploaded");
+    } catch (e) { toast(e.message); }
+  };
+  reader.onerror = () => toast("Could not read image");
+  reader.readAsDataURL(file);
+};
+
+// ================= SLOT MANAGER =================
+
+async function loadSlots() {
+  try {
+    const d = await api("/api/slots");
+    currentSlots = d.slots || [];
+    renderSlots();
+  } catch (e) {
+    $("slotTable").innerHTML = `<tr><td colspan="5">${escapeHTML(e.message)}</td></tr>`;
+  }
+}
+
+function renderSlots() {
+  const tbody = $("slotTable");
+
+  if (!currentSlots.length) {
+    tbody.innerHTML = '<tr><td colspan="5">No slots found. Check Supabase slot_schedules table.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = currentSlots.map((slot) => {
+    const key = slot.slot_key;
+    const name = SLOT_NAMES[key] || key;
+    const price = Number(slot.price_tk ?? 20);
+    const booked = Number(slot.booked_slots ?? 0);
+    const status = slot.status || "AVAILABLE";
+
+    return `
+      <tr>
+        <td><strong>${escapeHTML(name)}</strong></td>
+        <td><input style="width:85px" type="number" min="1" id="price-${escapeHTML(key)}" value="${price}"></td>
+        <td><input style="width:85px" type="number" min="0" max="12" id="booked-${escapeHTML(key)}" value="${booked}"></td>
+        <td>
+          <select id="status-${escapeHTML(key)}" style="width:120px">
+            <option value="AVAILABLE" ${status === "AVAILABLE" ? "selected" : ""}>AVAILABLE</option>
+            <option value="FULL" ${status === "FULL" ? "selected" : ""}>FULL</option>
+            <option value="OFF" ${status === "OFF" ? "selected" : ""}>OFF</option>
+          </select>
+        </td>
+        <td><button class="btn primary small" onclick="saveSlot('${escapeHTML(key)}')">Save</button></td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function saveSlot(key) {
+  try {
+    const price = Number($("price-" + key).value);
+    const booked = Number($("booked-" + key).value);
+    const status = $("status-" + key).value;
+
+    if (!Number.isInteger(price) || price < 1) throw Error("Invalid price");
+    if (!Number.isInteger(booked) || booked < 0 || booked > 12) throw Error("Booked slots must be 0-12");
+
+    await api("/api/slots/" + encodeURIComponent(key), {
+      method: "PUT",
+      body: JSON.stringify({ price_tk: price, booked_slots: booked, status })
+    });
+
+    toast("Slot updated: " + (SLOT_NAMES[key] || key));
+    loadSlots();
+  } catch (e) { toast(e.message); }
+}
+
+window.saveSlot = saveSlot;
+
+$("reloadSlots").onclick = loadSlots;
+
+// ================= GROUP LINKS =================
+
+function renderLinks(links) {
+  const container = $("linksContainer");
+  container.innerHTML = Object.entries(SLOT_NAMES).map(([key, name]) => `
+    <div class="field">
+      <label>${escapeHTML(name)} GROUP LINK</label>
+      <input data-link-key="${escapeHTML(key)}" value="${escapeHTML(links[key] || "")}" placeholder="https://chat.whatsapp.com/...">
+    </div>
+  `).join("");
+}
+
+$("saveLinks").onclick = async () => {
+  try {
+    const links = {};
+    document.querySelectorAll("[data-link-key]").forEach((input) => {
+      links[input.dataset.linkKey] = input.value.trim();
+    });
+    await api("/api/settings", {
+      method: "PUT",
+      body: JSON.stringify({ group_links: links })
+    });
+    currentSettings.group_links = links;
+    toast("Group links saved");
+  } catch (e) { toast(e.message); }
+};
+
+// ================= BOOKINGS =================
+
+async function loadBookings() {
+  try {
+    const d = await api("/api/bookings");
+    currentBookings = d.bookings || [];
+    const pending = currentBookings.filter(
+      (b) => b.stage === "PENDING_ADMIN" || b.admin_approved === false
+    );
+    $("statBookings").textContent = pending.length;
+    renderBookings();
+  } catch (e) {
+    $("bookingList").innerHTML = `<div class="empty">${escapeHTML(e.message)}</div>`;
+  }
+}
+
+function renderBookings() {
+  const list = $("bookingList");
+
+  if (!currentBookings.length) {
+    list.innerHTML = '<div class="empty">No bookings found.</div>';
+    return;
+  }
+
+  list.innerHTML = currentBookings.map((b) => {
+    const jid = b.jid || "";
+    const pending = b.stage === "PENDING_ADMIN";
+
+    return `
+      <div class="booking">
+        <div class="booking-top">
+          <div>
+            <h4>${escapeHTML(b.team_name || "Team information pending")}</h4>
+            <p>Customer: ${escapeHTML(jid)}</p>
+            <p>Slot: ${escapeHTML(SLOT_NAMES[b.selected_slot_key] || b.selected_slot_key || "Not selected")}</p>
+            <p>Stage: <span class="tag ${pending ? "yellow" : b.stage === "APPROVED" ? "green" : "red"}">${escapeHTML(b.stage || "UNKNOWN")}</span></p>
+          </div>
+          <div class="actions" style="margin-top:0">
+            <button class="btn small" onclick="viewScreenshot('${escapeHTML(jid)}')">View Screenshot</button>
+          </div>
+        </div>
+        <div class="notice" style="margin-top:10px">
+          IGL: ${escapeHTML(b.igl_name || "-")}<br>
+          Players: ${escapeHTML(b.player_names || "-")}<br>
+          Payment Last Digits: ${escapeHTML(b.payment_last4 || "-")}
+        </div>
+        ${pending ? `
+          <div class="actions">
+            <button class="btn success small" onclick="approveBooking('${escapeHTML(jid)}')">Approve & Send Group Link</button>
+            <button class="btn danger small" onclick="rejectBooking('${escapeHTML(jid)}')">Reject</button>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+async function viewScreenshot(jid) {
+  try {
+    const d = await api("/api/bookings/" + encodeURIComponent(jid) + "/screenshot");
+    window.open(d.url, "_blank", "noopener");
+  } catch (e) { toast(e.message); }
+}
+
+async function approveBooking(jid) {
+  if (!confirm("Approve this booking and send its group link?")) return;
+  try {
+    await api("/api/bookings/" + encodeURIComponent(jid) + "/approve", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+    toast("Booking approved");
+    loadBookings();
+  } catch (e) { toast(e.message); }
+}
+
+async function rejectBooking(jid) {
+  if (!confirm("Reject this booking?")) return;
+  try {
+    await api("/api/bookings/" + encodeURIComponent(jid) + "/reject", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+    toast("Booking rejected");
+    loadBookings();
+  } catch (e) { toast(e.message); }
+}
+
+window.viewScreenshot = viewScreenshot;
+window.approveBooking = approveBooking;
+window.rejectBooking = rejectBooking;
+
+$("reloadBookings").onclick = loadBookings;
+
+// ================= LIVE INBOX =================
+
+async function loadChats() {
+  try {
+    const d = await api("/api/chats");
+    currentChats = d.chats || [];
+    $("statChats").textContent = currentChats.length;
+    renderChatList();
+  } catch (e) {
+    $("chatList").innerHTML = `<div class="empty">${escapeHTML(e.message)}</div>`;
+  }
+}
+
+function renderChatList() {
+  const list = $("chatList");
+
+  if (!currentChats.length) {
+    list.innerHTML = '<div class="empty">No conversations yet.</div>';
+    return;
+  }
+
+  list.innerHTML = currentChats.map((chat) => `
+    <button class="${currentJid === chat.jid ? "selected" : ""}" onclick="openChat('${escapeHTML(chat.jid)}')">
+      <strong>${escapeHTML(chat.jid)}</strong>
+      <small>${escapeHTML(chat.lastMessage || "No message")}</small>
+    </button>
+  `).join("");
+}
+
+async function openChat(jid) {
+  currentJid = jid;
+  $("chatHead").textContent = jid;
+  $("replyText").disabled = false;
+  $("sendReply").disabled = false;
+  renderChatList();
+  await loadMessages(jid);
+}
+
+window.openChat = openChat;
+
+async function loadMessages(jid) {
+  try {
+    const d = await api("/api/chats/" + encodeURIComponent(jid));
+    const messages = d.messages || [];
+    const box = $("messages");
+
+    if (!messages.length) {
+      box.innerHTML = '<div class="empty">No messages.</div>';
+      return;
+    }
+
+    box.innerHTML = messages.map((m) => `
+      <div class="msg ${m.role === "user" ? "user" : "assistant"}">
+        ${escapeHTML(m.content || "")}
+      </div>
+    `).join("");
+
+    box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    $("messages").innerHTML = `<div class="empty">${escapeHTML(e.message)}</div>`;
+  }
+}
+
+$("replyForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const message = $("replyText").value.trim();
+  if (!message || !currentJid) return;
+
+  $("sendReply").disabled = true;
+  try {
+    await api("/api/chats/" + encodeURIComponent(currentJid) + "/reply", {
+      method: "POST",
+      body: JSON.stringify({ message })
+    });
+    $("replyText").value = "";
+    await loadMessages(currentJid);
+    await loadChats();
+    toast("Message sent");
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    $("sendReply").disabled = false;
+  }
+};
+
+// ================= HELPERS =================
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+async function refreshAll() {
+  await Promise.allSettled([
+    loadStatus(),
+    loadSettings(),
+    loadChats(),
+    loadBookings(),
+    loadSlots()
+  ]);
+}
+
+// ================= INITIAL LOAD =================
+
+async function initialize() {
+  await refreshAll();
+
+  chatRefreshTimer = setInterval(async () => {
+    await loadStatus();
+    if ($("page-inbox").classList.contains("active")) {
+      await loadChats();
+      if (currentJid) await loadMessages(currentJid);
+    }
+    if ($("page-bookings").classList.contains("active")) {
+      await loadBookings();
+    }
+  }, 10000);
+}
+
+initialize();
+</script>
+</body>
+</html>
