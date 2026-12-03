@@ -6,145 +6,197 @@
 <title>FLYING ARROW | AI Admin</title>
 <style>
 :root{
-  --bg:#071326;
-  --panel:#101f37;
-  --panel2:#142844;
-  --border:#263e5d;
-  --text:#edf5ff;
-  --muted:#8da6c5;
-  --blue:#248cff;
-  --cyan:#35d5ff;
-  --green:#24d18b;
-  --red:#ff5d70;
-  --yellow:#ffc857;
+  /* Wapzen inspired Dark Theme Colors */
+  --bg: #09090b;            /* Main Background */
+  --panel: #18181b;         /* Card Background */
+  --panel-hover: #27272a;   /* Hover State */
+  --border: #27272a;        /* Border Color */
+  --text: #f4f4f5;          /* Main Text */
+  --muted: #a1a1aa;         /* Muted Text */
+  --primary: #10b981;       /* Wapzen Green */
+  --primary-hover: #059669;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --sidebar-bg: #000000;
 }
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
-button,input,textarea,select{font:inherit}
-button{cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;}
+button,input,textarea,select{font:inherit; outline:none;}
+button{cursor:pointer; transition:all 0.2s;}
+button:active{transform:scale(0.98);}
+
 .app{display:flex;min-height:100vh}
+
+/* ================= SIDEBAR ================= */
 .sidebar{
-  width:245px;background:#09182d;border-right:1px solid var(--border);
-  padding:22px 14px;position:fixed;top:0;bottom:0;left:0;
-  overflow-y:auto;z-index:10;
+  width:260px;background:var(--sidebar-bg);border-right:1px solid var(--border);
+  padding:20px 16px;position:fixed;top:0;bottom:0;left:0;
+  overflow-y:auto;z-index:10; display:flex; flex-direction:column;
 }
-.brand{padding:8px 10px 25px;border-bottom:1px solid var(--border)}
-.brand h2{font-size:19px;margin:0;color:#60b7ff}
-.brand p{font-size:11px;color:var(--muted);margin:7px 0 0}
-.nav-title{font-size:10px;color:#6684a8;margin:24px 10px 9px;letter-spacing:1.5px}
+.brand{padding:8px 8px 24px; margin-bottom: 8px;}
+.brand h2{font-size:16px;margin:0;color:var(--text);font-weight:600; display:flex; align-items:center; gap:8px;}
+.brand h2::before { content: '✦'; color: var(--primary); font-size: 18px;}
+.brand p{font-size:11px;color:var(--muted);margin:6px 0 0 26px; font-weight: 500;}
+
+.nav-title{font-size:11px;color:#52525b;margin:20px 8px 8px;letter-spacing:0.5px;font-weight:600;text-transform:uppercase;}
+.nav{display:flex; flex-direction:column; gap:2px;}
 .nav button{
-  width:100%;border:0;background:transparent;color:#a9bdd6;
-  text-align:left;padding:12px;border-radius:10px;margin:3px 0;
-  font-size:13px;display:flex;gap:10px;align-items:center;
+  width:100%;border:0;background:transparent;color:var(--muted);
+  text-align:left;padding:10px 12px;border-radius:6px;
+  font-size:13px;font-weight:500;display:flex;gap:12px;align-items:center;
+  transition:all 0.15s ease;
 }
-.nav button:hover,.nav button.active{background:#173456;color:white}
-.main{margin-left:245px;width:calc(100% - 245px);min-width:0}
+.nav button:hover{background:var(--panel); color:var(--text);}
+.nav button.active{background:var(--panel-hover);color:var(--text); font-weight: 600; border-left: 2px solid var(--primary); border-radius: 0 6px 6px 0;}
+.nav button svg { width: 16px; height: 16px; opacity: 0.7;}
+.nav button.active svg, .nav button:hover svg { opacity: 1; }
+
+/* ================= MAIN CONTENT ================= */
+.main{margin-left:260px;width:calc(100% - 260px);min-width:0; display: flex; flex-direction: column;}
 .topbar{
-  height:70px;border-bottom:1px solid var(--border);
+  height:64px;border-bottom:1px solid var(--border);
   display:flex;align-items:center;justify-content:space-between;
-  padding:0 28px;background:#0a192d;position:sticky;top:0;z-index:5;
+  padding:0 24px;background:var(--bg);position:sticky;top:0;z-index:5;
 }
-.topbar h3{margin:0;font-size:17px}
+.topbar h3{margin:0;font-size:15px;font-weight:500;}
 .top-actions{display:flex;align-items:center;gap:12px}
-.status{font-size:11px;padding:7px 10px;border-radius:20px;background:#172c45;color:var(--yellow)}
-.content{padding:25px;max-width:1500px;margin:auto}
+.status{font-size:12px;padding:6px 12px;border-radius:20px;background:rgba(245, 158, 11, 0.1);color:var(--warning); border: 1px solid rgba(245,158,11,0.2); font-weight: 500;}
+
+.content{padding:28px;max-width:1400px;margin:0 auto; width: 100%; flex: 1;}
 .page{display:none}
-.page.active{display:block}
-.heading{margin-bottom:20px}
-.heading h2{margin:0 0 7px;font-size:22px}
-.heading p{color:var(--muted);font-size:13px;margin:0}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:18px;min-width:0}
-.stat-label{color:var(--muted);font-size:12px}
-.stat-value{font-size:27px;font-weight:800;margin-top:12px}
-.stat-foot{font-size:11px;color:var(--muted);margin-top:7px}
-.section{margin-top:20px}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px}
-.section-head h3{font-size:15px;margin:0}
+.page.active{display:block; animation: fadeIn 0.3s ease;}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+.heading{margin-bottom:24px}
+.heading h2{margin:0 0 8px;font-size:22px;font-weight:600;}
+.heading p{color:var(--muted);font-size:14px;margin:0}
+
+/* ================= CARDS & GRID ================= */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:20px;min-width:0; transition: border-color 0.2s;}
+.card:hover { border-color: #3f3f46; }
+.stat-label{color:var(--muted);font-size:12px;font-weight:500; text-transform: uppercase; letter-spacing: 0.5px;}
+.stat-value{font-size:26px;font-weight:700;margin-top:12px; color:var(--text);}
+.stat-foot{font-size:12px;color:var(--muted);margin-top:8px}
+
+.section{margin-top:28px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.section-head h3{font-size:16px;margin:0;font-weight:600;}
+
+/* ================= BUTTONS ================= */
 .btn{
-  border:1px solid var(--border);background:#193453;color:white;
-  padding:10px 14px;border-radius:9px;font-size:12px;
+  border:1px solid var(--border);background:var(--panel);color:var(--text);
+  padding:8px 16px;border-radius:6px;font-size:13px; font-weight: 500;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.btn:hover{filter:brightness(1.2)}
-.primary{background:var(--blue);border-color:var(--blue)}
-.success{background:#126c50;border-color:#19845f}
-.danger{background:#772b3c;border-color:#9b3b50}
-.warning{background:#72521d;border-color:#96702b}
-.small{padding:7px 10px;font-size:11px}
-.field{margin:13px 0}
-.field label{display:block;font-size:12px;color:#b7cbe3;margin-bottom:7px}
+.btn:hover{background:var(--panel-hover); border-color: #3f3f46;}
+.primary{background:var(--primary); border-color:var(--primary); color: #000; font-weight: 600;}
+.primary:hover{background:var(--primary-hover); border-color:var(--primary-hover);}
+.success{background:rgba(16, 185, 129, 0.1); color: var(--primary); border-color: rgba(16, 185, 129, 0.2);}
+.success:hover{background:rgba(16, 185, 129, 0.2);}
+.danger{background:rgba(239, 68, 68, 0.1); color: var(--danger); border-color: rgba(239, 68, 68, 0.2);}
+.danger:hover{background:rgba(239, 68, 68, 0.2);}
+.warning{background:rgba(245, 158, 11, 0.1); color: var(--warning); border-color: rgba(245, 158, 11, 0.2);}
+.small{padding:6px 12px;font-size:12px;}
+
+/* ================= FORMS ================= */
+.field{margin:16px 0}
+.field label{display:block;font-size:13px;color:var(--text);margin-bottom:8px; font-weight: 500;}
 input,textarea,select{
-  width:100%;background:#09182c;color:white;
-  border:1px solid #2a4567;border-radius:9px;padding:12px;
-  outline:none;font-size:13px;
+  width:100%;background:var(--bg);color:var(--text);
+  border:1px solid var(--border);border-radius:6px;padding:10px 12px;
+  font-size:14px; transition: border-color 0.2s;
 }
-input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+input:focus,textarea:focus,select:focus{border-color:var(--primary); box-shadow: 0 0 0 2px rgba(16,185,129,0.1);}
 textarea{min-height:110px;resize:vertical;line-height:1.5}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:13px}
-.table-wrap{overflow-x:auto}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ================= TABLES ================= */
+.table-wrap{overflow-x:auto; border: 1px solid var(--border); border-radius: 8px;}
 table{width:100%;border-collapse:collapse;min-width:600px}
-th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--border);font-size:12px}
-th{color:var(--muted);font-weight:600}
-td{color:#e0ebfa}
-.tag{padding:5px 8px;border-radius:20px;font-size:10px;background:#1b3857;color:#8ecaff;display:inline-block}
-.tag.green{background:#123e34;color:#55e4ad}
-.tag.red{background:#48202b;color:#ff8a9a}
-.tag.yellow{background:#493b1e;color:#ffda7e}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--muted);font-weight:500; background: rgba(255,255,255,0.02);}
+tr:last-child td { border-bottom: none; }
+td{color:var(--text)}
+td input, td select { padding: 6px 10px; font-size: 13px; }
+
+/* ================= BADGES & TAGS ================= */
+.tag{padding:4px 8px;border-radius:4px;font-size:11px;font-weight:600;background:var(--panel-hover);color:var(--muted);display:inline-block; border: 1px solid var(--border);}
+.tag.green{background:rgba(16, 185, 129, 0.1);color:var(--primary); border-color: rgba(16, 185, 129, 0.2);}
+.tag.red{background:rgba(239, 68, 68, 0.1);color:var(--danger); border-color: rgba(239, 68, 68, 0.2);}
+.tag.yellow{background:rgba(245, 158, 11, 0.1);color:var(--warning); border-color: rgba(245, 158, 11, 0.2);}
 .muted{color:var(--muted)}
-.notice{padding:12px;border:1px solid var(--border);background:#0b1a2e;border-radius:10px;color:var(--muted);font-size:12px;line-height:1.6}
-.qr-box{width:180px;max-width:100%;background:white;padding:8px;border-radius:12px}
-.qr-box img{width:100%;display:block}
+
+/* ================= MISC ================= */
+.notice{padding:16px;border:1px solid var(--border);background:rgba(255,255,255,0.02);border-radius:8px;color:var(--muted);font-size:13px;line-height:1.6}
+.qr-box{width:180px;max-width:100%;background:white;padding:8px;border-radius:8px; border: 1px solid var(--border);}
+.qr-box img{width:100%;display:block;border-radius:4px;}
 .qr-placeholder{
-  width:180px;height:180px;background:#09182c;border:1px dashed #426080;border-radius:12px;
-  display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:12px;
+  width:180px;height:180px;background:var(--bg);border:1px dashed var(--border);border-radius:8px;
+  display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:16px;
 }
-.booking-list{display:grid;gap:12px}
-.booking{border:1px solid var(--border);background:#0c1b30;border-radius:12px;padding:15px}
-.booking-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.booking h4{margin:0 0 8px;font-size:14px}
-.booking p{font-size:12px;color:var(--muted);margin:5px 0}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-.inbox{display:grid;grid-template-columns:300px 1fr;min-height:570px;border:1px solid var(--border);border-radius:14px;overflow:hidden}
-.chat-list{background:#0a192c;border-right:1px solid var(--border);overflow-y:auto}
+
+/* ================= BOOKINGS ================= */
+.booking-list{display:grid;gap:16px}
+.booking{border:1px solid var(--border);background:var(--panel);border-radius:12px;padding:20px; transition: border-color 0.2s;}
+.booking:hover { border-color: #3f3f46; }
+.booking-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.booking h4{margin:0 0 12px;font-size:16px;font-weight:600;}
+.booking p{font-size:13px;color:var(--muted);margin:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* ================= INBOX ================= */
+.inbox{display:grid;grid-template-columns:300px 1fr;min-height:600px;border:1px solid var(--border);border-radius:12px;overflow:hidden; background: var(--panel);}
+.chat-list{background:var(--bg);border-right:1px solid var(--border);overflow-y:auto}
 .chat-list button{
-  display:block;width:100%;text-align:left;padding:14px;
-  background:transparent;border:0;border-bottom:1px solid #1a304b;color:white;
+  display:block;width:100%;text-align:left;padding:16px;
+  background:transparent;border:0;border-bottom:1px solid var(--border);color:var(--text); transition: background 0.2s;
 }
-.chat-list button.selected{background:#173453}
-.chat-list strong{display:block;font-size:12px;overflow-wrap:anywhere}
-.chat-list small{display:block;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-area{display:flex;flex-direction:column;min-width:0;background:#0b1a2e}
-.chat-head{padding:14px;border-bottom:1px solid var(--border);font-size:12px;overflow-wrap:anywhere}
-.messages{padding:15px;flex:1;overflow-y:auto;max-height:450px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:82%;padding:10px 12px;border-radius:12px;font-size:12px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
-.msg.user{background:#1a304b;align-self:flex-start}
-.msg.assistant{background:#075b4b;align-self:flex-end}
-.reply{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
-.reply input{flex:1;min-width:0}
-.empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}
+.chat-list button:hover { background: var(--panel); }
+.chat-list button.selected{background:var(--panel-hover); border-left: 2px solid var(--primary);}
+.chat-list strong{display:block;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.chat-list small{display:block;color:var(--muted);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; font-size: 12px;}
+.chat-area{display:flex;flex-direction:column;min-width:0;background:var(--panel)}
+.chat-head{padding:16px;border-bottom:1px solid var(--border);font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.messages{padding:20px;flex:1;overflow-y:auto;max-height:480px;display:flex;flex-direction:column;gap:12px; background: var(--bg);}
+.msg{max-width:80%;padding:12px 16px;border-radius:8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.user{background:var(--panel-hover);border:1px solid var(--border);align-self:flex-start; border-bottom-left-radius: 2px;}
+.msg.assistant{background:rgba(16, 185, 129, 0.1); color:var(--primary); border:1px solid rgba(16, 185, 129, 0.2); align-self:flex-end; border-bottom-right-radius: 2px;}
+.reply{display:flex;gap:12px;padding:16px;border-top:1px solid var(--border); background: var(--panel);}
+.reply input{flex:1;min-width:0; background: var(--bg);}
+.empty{padding:32px;text-align:center;color:var(--muted);font-size:13px}
+
+/* ================= TOAST ================= */
 .toast{
-  position:fixed;bottom:20px;right:20px;background:#173a5d;
-  border:1px solid #3b6590;padding:13px 18px;border-radius:10px;
-  font-size:12px;display:none;z-index:50;max-width:90%;
+  position:fixed;bottom:24px;right:24px;background:var(--text);color:var(--bg);
+  border:none;padding:14px 20px;border-radius:8px;
+  font-size:13px;font-weight:500;display:none;z-index:50;max-width:90%;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5); animation: slideUp 0.3s ease;
 }
-.mobile-menu{display:none}
-.footer{color:#6683a5;text-align:center;font-size:11px;padding:30px}
-@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:720px){
-  .sidebar{transform:translateX(-100%);transition:.2s;width:250px}
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.mobile-menu{display:none; background: transparent; border: none; color: var(--text); font-size: 20px;}
+.footer{color:#52525b;text-align:center;font-size:12px;padding:32px; margin-top: auto;}
+
+/* ================= RESPONSIVE ================= */
+@media(max-width:1050px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);transition:.3s ease; width:260px; box-shadow: 4px 0 24px rgba(0,0,0,0.5);}
   .sidebar.open{transform:translateX(0)}
   .main{margin-left:0;width:100%}
-  .topbar{padding:0 14px;height:62px}
+  .topbar{padding:0 16px;height:60px}
   .mobile-menu{display:inline-block}
-  .content{padding:16px 12px}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .card{padding:13px}
-  .stat-value{font-size:22px}
+  .content{padding:20px 16px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .stat-value{font-size:20px}
   .row{grid-template-columns:1fr}
   .inbox{grid-template-columns:1fr;min-height:650px}
-  .chat-list{max-height:190px;border-right:0;border-bottom:1px solid var(--border)}
+  .chat-list{max-height:200px;border-right:0;border-bottom:1px solid var(--border)}
   .messages{max-height:350px}
-  .topbar h3{font-size:14px}
+  .topbar h3{font-size:15px}
 }
 </style>
 </head>
@@ -153,19 +205,22 @@ td{color:#e0ebfa}
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <h2>FLYING ARROW</h2>
-      <p>AI TOURNAMENT CONTROL CENTER</p>
+      <p>AI TOURNAMENT CONTROL</p>
     </div>
-    <div class="nav-title">MAIN MENU</div>
+    
     <div class="nav">
+      <div class="nav-title">MAIN MENU</div>
       <button data-page="overview" class="active">◈ Overview</button>
       <button data-page="whatsapp">◉ WhatsApp Connection</button>
       <button data-page="inbox">▤ Live Inbox</button>
       <button data-page="bookings">▣ Pending Bookings</button>
+      
       <div class="nav-title">BOT MANAGEMENT</div>
       <button data-page="knowledge">✧ AI Knowledge</button>
       <button data-page="payment">৳ Payment & QR</button>
       <button data-page="slots">▦ Slot Manager</button>
       <button data-page="links">↗ Group Links</button>
+      
       <div class="nav-title">ACCOUNT</div>
       <button id="logoutBtn">⇥ Logout</button>
     </div>
@@ -174,7 +229,7 @@ td{color:#e0ebfa}
   <main class="main">
     <div class="topbar">
       <div style="display:flex;align-items:center;gap:12px">
-        <button class="btn small mobile-menu" id="menuBtn">☰</button>
+        <button class="mobile-menu" id="menuBtn">☰</button>
         <h3 id="pageTitle">Overview</h3>
       </div>
       <div class="top-actions">
@@ -215,13 +270,13 @@ td{color:#e0ebfa}
 
         <div class="section">
           <div class="section-head"><h3>WhatsApp Connection</h3></div>
-          <div class="card">
+          <div class="card" style="background: transparent; border-style: dashed;">
             <p class="muted" id="overviewConnection">Checking...</p>
-            <div style="margin-top:14px;display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+            <div style="margin-top:16px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
               <div id="overviewQR" class="qr-placeholder">Waiting for QR...</div>
               <div style="flex:1;min-width:200px">
                 <p class="muted" id="overviewQRText">No QR currently available</p>
-                <button class="btn primary small" style="margin-top:10px" onclick="showPage('whatsapp')">Open Connection Page</button>
+                <button class="btn primary small" style="margin-top:12px" onclick="showPage('whatsapp')">Open Connection Page</button>
               </div>
             </div>
           </div>
@@ -253,13 +308,13 @@ td{color:#e0ebfa}
         <div class="grid" style="grid-template-columns:1fr 1fr">
           <div class="card">
             <div class="stat-label">Connection Status</div>
-            <p style="font-size:14px;margin:10px 0" id="waStatusText">Loading...</p>
+            <p style="font-size:15px;margin:12px 0; font-weight:500;" id="waStatusText">Loading...</p>
             <button class="btn primary small" onclick="loadStatus()">↻ Check Status</button>
           </div>
           <div class="card">
             <div class="stat-label">QR Code</div>
-            <div style="margin-top:12px" id="waQR" class="qr-placeholder">Waiting for QR...</div>
-            <p class="muted" style="margin-top:10px" id="waQRText">QR appears when WhatsApp requests pairing.</p>
+            <div style="margin-top:16px" id="waQR" class="qr-placeholder">Waiting for QR...</div>
+            <p class="muted" style="margin-top:12px" id="waQRText">QR appears when WhatsApp requests pairing.</p>
           </div>
         </div>
         <div class="section">
@@ -297,7 +352,7 @@ td{color:#e0ebfa}
           <p>Manage payment numbers and customer payment QR.</p>
         </div>
         <div class="card">
-          <h3 style="margin:0 0 12px;font-size:15px">Payment Numbers</h3>
+          <h3 style="margin:0 0 16px;font-size:16px;font-weight:600;">Payment Numbers</h3>
           <div class="field">
             <label>bKash Number</label>
             <input id="bkash" placeholder="01XXXXXXXXX">
@@ -317,13 +372,13 @@ td{color:#e0ebfa}
 
         <div class="section">
           <div class="card">
-            <h3 style="margin:0 0 12px;font-size:15px">Payment QR Image</h3>
-            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+            <h3 style="margin:0 0 16px;font-size:16px;font-weight:600;">Payment QR Image</h3>
+            <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
               <div id="paymentQRPreview" class="qr-placeholder">No QR loaded</div>
               <div style="flex:1;min-width:220px">
                 <div class="field">
                   <label>Upload New Payment QR (PNG/JPG/WEBP, max 2MB)</label>
-                  <input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp">
+                  <input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp" style="background: transparent; border: 1px dashed var(--border);">
                 </div>
                 <button class="btn primary" id="uploadQR">Upload Payment QR</button>
               </div>
@@ -423,6 +478,7 @@ td{color:#e0ebfa}
 
 <div class="toast" id="toast"></div>
 
+<!-- আপনার আসল জাভাস্ক্রিপ্ট কোড এখানে অপরিবর্তিত রাখা হয়েছে -->
 <script>
 const $ = (id) => document.getElementById(id);
 
@@ -534,13 +590,15 @@ async function loadStatus() {
     const connected = d.whatsappConnected;
 
     $("topStatus").textContent = connected ? "WhatsApp Connected" : d.status;
-    $("topStatus").style.color = connected ? "#55e4ad" : "#ffda7e";
+    $("topStatus").style.color = connected ? "#10b981" : "#f59e0b";
+    $("topStatus").style.background = connected ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)";
+    $("topStatus").style.borderColor = connected ? "rgba(16, 185, 129, 0.2)" : "rgba(245, 158, 11, 0.2)";
 
     $("statWhatsApp").textContent = connected ? "ONLINE" : "OFFLINE";
-    $("statWhatsApp").style.color = connected ? "#24d18b" : "#ff5d70";
+    $("statWhatsApp").style.color = connected ? "#10b981" : "#ef4444";
 
     $("statDatabase").textContent = d.database === "online" ? "ONLINE" : "OFFLINE";
-    $("statDatabase").style.color = d.database === "online" ? "#24d18b" : "#ff5d70";
+    $("statDatabase").style.color = d.database === "online" ? "#10b981" : "#ef4444";
 
     $("overviewConnection").textContent = d.status;
     $("waStatusText").textContent = "Status: " + d.status;
@@ -806,7 +864,7 @@ function renderBookings() {
             <button class="btn small" onclick="viewScreenshot('${escapeHTML(jid)}')">View Screenshot</button>
           </div>
         </div>
-        <div class="notice" style="margin-top:10px">
+        <div class="notice" style="margin-top:12px">
           IGL: ${escapeHTML(b.igl_name || "-")}<br>
           Players: ${escapeHTML(b.player_names || "-")}<br>
           Payment Last Digits: ${escapeHTML(b.payment_last4 || "-")}
