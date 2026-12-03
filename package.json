@@ -1,4 +1,5 @@
-importame": "flying-arrow-whatsapp-bot",
+{
+  "name": "flying-arrow-whatsapp-bot",
   "version": "2.1.0",
   "type": "module",
   "description": "FLYING ARROW Advanced WhatsApp AI Tournament Bot",
