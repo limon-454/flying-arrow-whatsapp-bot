@@ -1744,6 +1744,39 @@ app.post("/api/bookings/:jid/reject", requireAdmin, async (req, res) => {
   }
 });
 
+// ================= WHATSAPP WEB VERSION =================
+
+// WhatsApp পুরোনো client version বাতিল করলে 405 আসে। তাই আগে web.whatsapp.com
+// থেকে সরাসরি বর্তমান version নেওয়া হয়; না পেলে Baileys-এর version ব্যবহার হয়।
+function parseWaWebRevision(text) {
+  const match = String(text || "").match(/client_revision\\?"\s*:\s*(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
+async function getWaVersion() {
+  try {
+    const response = await fetch("https://web.whatsapp.com/sw.js", {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    const revision = parseWaWebRevision(await response.text());
+    if (revision) {
+      console.log("WhatsApp Web version (live): 2.3000." + revision);
+      return [2, 3000, revision];
+    }
+    console.error("Live WhatsApp Web version not found in response");
+  } catch (error) {
+    console.error("Live WhatsApp Web version error:", error.message);
+  }
+
+  const { version } = await fetchLatestBaileysVersion();
+  console.log("WhatsApp Web version (Baileys fallback):", version.join("."));
+  return version;
+}
+
 // ================= WHATSAPP CONNECTION =================
 
 async function connectWhatsApp() {
@@ -1755,7 +1788,7 @@ async function connectWhatsApp() {
 
     const { state, saveCreds } = await useMultiFileAuthState("auth_info_baileys");
 
-    const { version } = await fetchLatestBaileysVersion();
+    const version = await getWaVersion();
 
     const sock = makeWASocket({
       version,
