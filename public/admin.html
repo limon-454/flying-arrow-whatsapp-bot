@@ -129,10 +129,6 @@ td{color:#e0ebfa}
 }
 .mobile-menu{display:none}
 .footer{color:#6683a5;text-align:center;font-size:11px;padding:30px}
-.agent-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
-.agent-toggle strong{display:block;font-size:13px}.agent-toggle small{display:block;color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5}
-.agent-toggle input{width:20px;height:20px;accent-color:var(--blue);flex:0 0 auto}
-.activity-list{display:grid;gap:8px}.activity-item{background:#0b1a2e;border:1px solid var(--border);border-radius:9px;padding:11px;font-size:12px;overflow-wrap:anywhere}.activity-item small{display:block;color:var(--muted);margin-top:5px}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){
   .sidebar{transform:translateX(-100%);transition:.2s;width:250px}
@@ -167,7 +163,6 @@ td{color:#e0ebfa}
       <button data-page="bookings">▣ Pending Bookings</button>
       <div class="nav-title">BOT MANAGEMENT</div>
       <button data-page="knowledge">✧ AI Knowledge</button>
-      <button data-page="agent">✦ AI Agent Control</button>
       <button data-page="payment">৳ Payment & QR</button>
       <button data-page="slots">▦ Slot Manager</button>
       <button data-page="links">↗ Group Links</button>
@@ -292,36 +287,6 @@ td{color:#e0ebfa}
             <button class="btn primary" id="saveKnowledge">Save AI Knowledge</button>
             <button class="btn" id="reloadKnowledge">Reload</button>
           </div>
-        </div>
-      </section>
-
-      <!-- ============ AI AGENT ============ -->
-      <section class="page" id="page-agent">
-        <div class="heading">
-          <h2>AI Agent Control</h2>
-          <p>Control the AI tools, persistent customer memory and read-only access to live tournament data.</p>
-        </div>
-        <div class="card">
-          <div class="section-head">
-            <h3>Agent Permissions</h3>
-            <span class="tag" id="agentStatus">Loading...</span>
-          </div>
-          <div class="notice" style="margin-bottom:12px">
-            নিরাপত্তা: Agent শুধু তথ্য পড়তে ও উত্তর তৈরি করতে পারবে। Payment verification, Booking approve/reject, QR পাঠানো এবং Group Link পাঠানোর ক্ষমতা Agent-এর নেই। এগুলো আগের Booking System ও Admin-এর নিয়ন্ত্রণে থাকবে।
-          </div>
-          <label class="agent-toggle"><span><strong>AI Agent Tools</strong><small>AI প্রয়োজন অনুযায়ী অনুমোদিত read-only tools ব্যবহার করবে।</small></span><input type="checkbox" id="agentEnabled"></label>
-          <label class="agent-toggle"><span><strong>Persistent Customer Memory</strong><small>Supabase-এ কথোপকথনের ইতিহাস ও গ্রাহকের স্পষ্টভাবে শেয়ার করা নোট মনে রাখবে।</small></span><input type="checkbox" id="agentMemory"></label>
-          <label class="agent-toggle"><span><strong>Live Slot Lookup</strong><small>বর্তমান Slot, Price, Status ও Remaining Slot সরাসরি Database থেকে দেখবে।</small></span><input type="checkbox" id="agentSlots"></label>
-          <label class="agent-toggle"><span><strong>Customer Booking Status Lookup</strong><small>শুধু এই WhatsApp নম্বরের নিজের Booking Stage দেখবে; অন্য গ্রাহকের তথ্য নয়।</small></span><input type="checkbox" id="agentBooking"></label>
-          <div class="actions">
-            <button class="btn primary" id="saveAgentSettings">Save Agent Settings</button>
-            <button class="btn" id="reloadAgentSettings">Reload</button>
-          </div>
-          <p class="muted" id="agentSetupHint" style="font-size:11px;line-height:1.6;margin-top:12px"></p>
-        </div>
-        <div class="section">
-          <div class="section-head"><h3>Recent Agent Activity</h3><button class="btn small" id="reloadAgentActivity">↻ Reload Logs</button></div>
-          <div class="card"><div class="activity-list" id="agentActivityList"><div class="empty">Loading Agent activity...</div></div></div>
         </div>
       </section>
 
@@ -526,7 +491,6 @@ function showPage(name) {
     inbox: "Live Inbox",
     bookings: "Pending Bookings",
     knowledge: "AI Knowledge",
-    agent: "AI Agent Control",
     payment: "Payment & QR",
     slots: "Slot Manager",
     links: "Group Links"
@@ -539,7 +503,6 @@ function showPage(name) {
   if (name === "bookings") loadBookings();
   if (name === "slots") loadSlots();
   if (name === "whatsapp") loadStatus();
-  if (name === "agent") loadAgentSettings();
 }
 
 // Global exposure for inline handlers
@@ -679,57 +642,6 @@ $("savePayment").onclick = async () => {
     toast("Payment details saved");
   } catch (e) { toast(e.message); }
 };
-
-// ================= AI AGENT CONTROL =================
-
-async function loadAgentSettings() {
-  try {
-    const d = await api("/api/agent/settings");
-    const a = d.settings || {};
-    $("agentEnabled").checked = a.agent_enabled !== false;
-    $("agentMemory").checked = a.memory_enabled !== false;
-    $("agentSlots").checked = a.live_slots_enabled !== false;
-    $("agentBooking").checked = a.booking_lookup_enabled !== false;
-    $("agentStatus").textContent = a.migration_missing ? "SQL SETUP NEEDED" : (a.agent_enabled ? "AGENT TOOLS ON" : "AGENT TOOLS OFF");
-    $("agentSetupHint").textContent = a.migration_missing
-      ? "Supabase-এর Agent tables এখনো তৈরি হয়নি। দেওয়া supabase_agent_setup.sql একবার Supabase SQL Editor-এ Run করুন। ততক্ষণ পুরোনো Bot/Booking System চলবে; Agent settings ও activity logs সংরক্ষণ হবে না।"
-      : "Agent settings are connected to Supabase.";
-    await loadAgentActivity();
-  } catch (e) {
-    $("agentStatus").textContent = "NOT READY";
-    $("agentSetupHint").textContent = e.message;
-  }
-}
-
-$("saveAgentSettings").onclick = async () => {
-  try {
-    const settings = {
-      agent_enabled: $("agentEnabled").checked,
-      memory_enabled: $("agentMemory").checked,
-      live_slots_enabled: $("agentSlots").checked,
-      booking_lookup_enabled: $("agentBooking").checked
-    };
-    await api("/api/agent/settings", { method: "PUT", body: JSON.stringify(settings) });
-    toast("AI Agent settings saved");
-    await loadAgentSettings();
-  } catch (e) { toast(e.message); }
-};
-
-$("reloadAgentSettings").onclick = loadAgentSettings;
-$("reloadAgentActivity").onclick = loadAgentActivity;
-
-async function loadAgentActivity() {
-  try {
-    const d = await api("/api/agent/activity");
-    const items = d.activities || [];
-    $("agentActivityList").innerHTML = items.length ? items.map((item) => `
-      <div class="activity-item"><strong>${escapeHTML(item.action || "Agent event")}</strong>
-      <small>${escapeHTML(item.jid || "System")} • ${escapeHTML(item.created_at || "")}</small>
-      </div>`).join("") : '<div class="empty">No Agent activity yet.</div>';
-  } catch (e) {
-    $("agentActivityList").innerHTML = `<div class="empty">${escapeHTML(e.message)}</div>`;
-  }
-}
 
 // ================= QR UPLOAD =================
 
@@ -1050,8 +962,7 @@ async function refreshAll() {
     loadSettings(),
     loadChats(),
     loadBookings(),
-    loadSlots(),
-    loadAgentSettings()
+    loadSlots()
   ]);
 }
 
