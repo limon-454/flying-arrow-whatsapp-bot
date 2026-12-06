@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import fs from "fs";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
 import makeWASocket, {
@@ -1799,9 +1800,28 @@ async function connectWhatsApp() {
         isConnecting = false;
 
         const code = lastDisconnect?.error?.output?.statusCode;
+        const reasonText = lastDisconnect?.error?.message || "unknown";
+        console.log(`WhatsApp disconnected. code=${code} reason=${reasonText}`);
 
-        if (code === DisconnectReason.loggedOut) {
-          botStatus = "Logged out. Scan a new QR.";
+        // Logged out / খারাপ সেশন: পুরোনো login ফাইল মুছে নতুন QR আনা হবে
+        if (code === DisconnectReason.loggedOut || code === DisconnectReason.badSession) {
+          try {
+            fs.rmSync("auth_info_baileys", { recursive: true, force: true });
+          } catch (e) {
+            console.error("Auth folder clear error:", e.message);
+          }
+          connectionAttempts = 0;
+          botStatus = `Session reset (code ${code}). Generating new QR...`;
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => {
+            reconnectTimer = null;
+            connectWhatsApp();
+          }, 3000);
+          return;
+        }
+
+        if (code === DisconnectReason.connectionReplaced) {
+          botStatus = "Another server is using this WhatsApp login (code 440). Stop the old server/deploy.";
           return;
         }
 
@@ -1812,7 +1832,7 @@ async function connectWhatsApp() {
           return;
         }
 
-        botStatus = `Disconnected. Reconnecting... (${connectionAttempts})`;
+        botStatus = `Disconnected (code ${code}). Reconnecting... (${connectionAttempts})`;
 
         if (reconnectTimer) {
           clearTimeout(reconnectTimer);
