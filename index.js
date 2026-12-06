@@ -1746,35 +1746,80 @@ app.post("/api/bookings/:jid/reject", requireAdmin, async (req, res) => {
 
 // ================= WHATSAPP WEB VERSION =================
 
-// WhatsApp পুরোনো client version বাতিল করলে 405 আসে। তাই আগে web.whatsapp.com
-// থেকে সরাসরি বর্তমান version নেওয়া হয়; না পেলে Baileys-এর version ব্যবহার হয়।
+// WhatsApp পুরোনো client version বাতিল করলে 405 আসে। তাই নতুন version
+// একাধিক উৎস থেকে খোঁজা হয়:
+// 1) Render Environment-এ WA_WEB_VERSION দিলে সেটাই ব্যবহার হবে (যেমন 2.3000.1056665813)
+// 2) web.whatsapp.com থেকে live version
+// 3) নিচের FALLBACK_WA_REVISION অথবা Baileys-এর version — যেটা নতুন
+const FALLBACK_WA_REVISION = 1056665813;
+const WA_FETCH_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+  "sec-fetch-site": "same-origin",
+  "Accept-Language": "en-US,en;q=0.9"
+};
+
 function parseWaWebRevision(text) {
   const match = String(text || "").match(/client_revision\\?"\s*:\s*(\d+)/);
   return match ? Number(match[1]) : null;
 }
 
-async function getWaVersion() {
+function parseCheckUpdateRevision(text) {
+  const match = String(text || "").match(/currentVersion\\?"\s*:\s*\\?"2\.3000\.(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
+async function fetchRevision(url, parser, label) {
   try {
-    const response = await fetch("https://web.whatsapp.com/sw.js", {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
-      },
+    const response = await fetch(url, {
+      headers: WA_FETCH_HEADERS,
       signal: AbortSignal.timeout(10000)
     });
-    const revision = parseWaWebRevision(await response.text());
-    if (revision) {
-      console.log("WhatsApp Web version (live): 2.3000." + revision);
-      return [2, 3000, revision];
-    }
-    console.error("Live WhatsApp Web version not found in response");
+    const text = await response.text();
+    const revision = parser(text);
+    if (revision) return revision;
+    console.error(
+      `${label}: revision not found (HTTP ${response.status}, ${text.length} chars). Start: ${text
+        .slice(0, 120)
+        .replace(/\s+/g, " ")}`
+    );
   } catch (error) {
-    console.error("Live WhatsApp Web version error:", error.message);
+    console.error(`${label} error:`, error.message);
+  }
+  return null;
+}
+
+async function getWaVersion() {
+  // 1) Manual override
+  const envMatch = String(process.env.WA_WEB_VERSION || "").match(/^2\.3000\.(\d+)$/);
+  if (envMatch) {
+    console.log("WhatsApp Web version (env WA_WEB_VERSION): 2.3000." + envMatch[1]);
+    return [2, 3000, Number(envMatch[1])];
   }
 
-  const { version } = await fetchLatestBaileysVersion();
-  console.log("WhatsApp Web version (Baileys fallback):", version.join("."));
-  return version;
+  // 2) Live version
+  const live =
+    (await fetchRevision("https://web.whatsapp.com/sw.js", parseWaWebRevision, "sw.js")) ||
+    (await fetchRevision(
+      "https://web.whatsapp.com/check-update?version=2.3000.0&platform=web",
+      parseCheckUpdateRevision,
+      "check-update"
+    ));
+  if (live) {
+    console.log("WhatsApp Web version (live): 2.3000." + live);
+    return [2, 3000, live];
+  }
+
+  // 3) Newer of: built-in fallback / Baileys published version
+  let revision = FALLBACK_WA_REVISION;
+  try {
+    const { version } = await fetchLatestBaileysVersion();
+    if (Array.isArray(version) && version[2] > revision) revision = version[2];
+  } catch (error) {
+    console.error("Baileys version fetch error:", error.message);
+  }
+  console.log("WhatsApp Web version (fallback): 2.3000." + revision);
+  return [2, 3000, revision];
 }
 
 // ================= WHATSAPP CONNECTION =================
