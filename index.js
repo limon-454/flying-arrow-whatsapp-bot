@@ -1652,11 +1652,34 @@ async function connectWhatsApp() {
 
     sock.ev.on("connection.update", async (update) => {
       const { connection, lastDisconnect, qr } = update;
+      const disconnectCode = lastDisconnect?.error?.output?.statusCode;
+      const disconnectMessage = lastDisconnect?.error?.message || lastDisconnect?.error?.toString?.() || "unknown";
+
+      // Baileys logger is intentionally quiet; log connection lifecycle explicitly
+      // so Render Logs show why WhatsApp is not reaching the QR/open state.
+      if (connection || qr || lastDisconnect) {
+        console.log("[WhatsApp connection.update]", JSON.stringify({
+          connection: connection || null,
+          qrReceived: Boolean(qr),
+          disconnectCode: disconnectCode || null,
+          disconnectMessage: lastDisconnect ? disconnectMessage : null
+        }));
+      }
 
       if (qr) {
-        qrImage = await QRCode.toDataURL(qr);
-        botStatus = "QR Code Ready";
-        console.log("WhatsApp QR generated");
+        try {
+          qrImage = await QRCode.toDataURL(qr);
+          botStatus = "QR Code Ready";
+          console.log("[WhatsApp] QR generated and ready for scanning");
+        } catch (qrError) {
+          qrImage = null;
+          botStatus = "QR generation error";
+          console.error("[WhatsApp] QR generation failed:", qrError);
+        }
+      }
+
+      if (connection === "connecting" && !qrImage) {
+        botStatus = "Connecting... Waiting for WhatsApp QR";
       }
 
       if (connection === "open") {
@@ -1672,7 +1695,12 @@ async function connectWhatsApp() {
         waSocket = null;
         isConnecting = false;
 
-        const code = lastDisconnect?.error?.output?.statusCode;
+        const code = disconnectCode;
+        console.error("[WhatsApp] Connection closed", JSON.stringify({
+          code: code || null,
+          message: disconnectMessage,
+          reconnectAttempt: connectionAttempts + 1
+        }));
 
         if (code === DisconnectReason.loggedOut) {
           botStatus = "Logged out. Scan a new QR.";
@@ -1750,9 +1778,9 @@ async function connectWhatsApp() {
       }
     });
   } catch (error) {
-    console.error("WhatsApp connection error:", error.message);
+    console.error("[WhatsApp] Connection initialization failed:", error);
 
-    botStatus = "Connection error";
+    botStatus = `Connection error: ${error.message}`;
     waSocket = null;
     isConnecting = false;
 
