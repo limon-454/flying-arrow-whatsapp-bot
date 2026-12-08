@@ -455,6 +455,7 @@ tbody tr:hover{background:rgba(127,140,170,.06)}
             <div class="stat-label">Connection Status</div>
             <p style="font-size:14px;margin:10px 0" id="waStatusText">Loading...</p>
             <button class="btn primary small" onclick="loadStatus()">↻ Check Status</button>
+            <button class="btn small" id="waReconnect" type="button">⟳ Reconnect</button>
           </div>
           <div class="card">
             <div class="stat-label">QR Code</div>
@@ -486,6 +487,20 @@ tbody tr:hover{background:rgba(127,140,170,.06)}
           <div class="actions">
             <button class="btn primary" id="saveKnowledge">Save AI Knowledge</button>
             <button class="btn" id="reloadKnowledge">Reload</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="card">
+            <h3 style="margin:0 0 8px;font-size:15px">AI Test</h3>
+            <p class="muted" style="margin:0 0 12px;font-size:12.5px">Customer-এর মতো একটা মেসেজ লিখে দেখুন AI কী উত্তর দিচ্ছে। না চললে সমস্যার কারণ নিচে দেখাবে।</p>
+            <div class="field" style="margin-top:0">
+              <input id="aiTestMsg" placeholder="যেমন: ভাই 8pm এ কত টাকা লাগবে?">
+            </div>
+            <div class="actions" style="margin-top:0">
+              <button class="btn primary" id="aiTestBtn" type="button">Test AI</button>
+            </div>
+            <div class="notice" id="aiTestResult" style="margin-top:12px;display:none;white-space:pre-wrap"></div>
           </div>
         </div>
       </section>
@@ -525,7 +540,11 @@ tbody tr:hover{background:rgba(127,140,170,.06)}
                   <label>Upload New Payment QR (PNG/JPG/WEBP, max 2MB)</label>
                   <input type="file" id="qrFile" accept="image/png,image/jpeg,image/webp">
                 </div>
-                <button class="btn primary" id="uploadQR">Upload Payment QR</button>
+                <div class="actions" style="margin-top:0">
+                  <button class="btn primary" id="uploadQR">Upload Payment QR</button>
+                  <button class="btn" id="checkQR" type="button">Check QR</button>
+                </div>
+                <div class="notice" id="qrCheckResult" style="display:none;margin-top:12px;white-space:pre-wrap"></div>
               </div>
             </div>
           </div>
@@ -803,7 +822,17 @@ async function loadStatus() {
     $("statDatabase").style.color = d.database === "online" ? "#24d18b" : "#ff5d70";
 
     $("overviewConnection").textContent = d.status;
-    $("waStatusText").textContent = "Status: " + d.status;
+    $("waStatusText").textContent =
+      "Status: " + d.status +
+      (d.lastDisconnect
+        ? "  |  শেষ Disconnect: code " + d.lastDisconnect.code + " (" + d.lastDisconnect.reason + ") " + new Date(d.lastDisconnect.at).toLocaleString()
+        : "") +
+      (d.session
+        ? "  |  Login Session: " + (d.session.store === "supabase"
+            ? "Supabase-এ নিরাপদ ✓" + (d.session.lastSavedAt ? " (সেভ: " + new Date(d.session.lastSavedAt).toLocaleTimeString() + ")" : "")
+            : "শুধু Server Disk-এ (Restart হলে QR লাগবে)")
+        : "") +
+      "  |  Keep-alive: " + (d.keepAlive ? "ON" : "OFF");
 
     lastStatus = d;
     updateBanner();
@@ -932,11 +961,26 @@ $("uploadQR").onclick = async () => {
       currentSettings.payment_qr_url = result.payment_qr_url;
       await loadSettings();
       $("qrFile").value = "";
-      toast("Payment QR uploaded");
+      toast(result.warning || "Payment QR uploaded");
+      loadStatus();
     } catch (e) { toast(e.message); }
   };
   reader.onerror = () => toast("Could not read image");
   reader.readAsDataURL(file);
+};
+
+$("checkQR").onclick = async () => {
+  const box = $("qrCheckResult");
+  box.style.display = "block";
+  box.textContent = "যাচাই হচ্ছে...";
+
+  try {
+    const d = await api("/api/payment-qr/check", { method: "POST", body: JSON.stringify({}) });
+    box.textContent = "✅ QR ঠিক আছে। বট এই ছবি Customer-কে পাঠাতে পারবে (" + Math.round(d.bytes / 1024) + " KB, " + d.type + ")";
+  } catch (e) {
+    box.textContent = "❌ QR পাঠানো যাবে না\n" + e.message + "\n\nআবার QR Upload করে চেষ্টা করুন।";
+  }
+  loadStatus();
 };
 
 // ================= SLOT MANAGER =================
@@ -1010,6 +1054,49 @@ async function saveSlot(key) {
 window.saveSlot = saveSlot;
 
 $("reloadSlots").onclick = loadSlots;
+
+$("waReconnect").onclick = async () => {
+  try {
+    await api("/api/whatsapp/reconnect", { method: "POST", body: JSON.stringify({}) });
+    toast("Reconnect শুরু হয়েছে, কয়েক সেকেন্ড পরে Status দেখুন");
+    setTimeout(loadStatus, 3000);
+  } catch (e) {
+    toast(e.message);
+  }
+};
+
+// ================= AI TEST =================
+
+function aiHint(message) {
+  const m = String(message);
+  if (/401|403|authentication|unauthorized|permission/i.test(m)) return "\n\nসম্ভাব্য কারণ: Cloudflare API Token ভুল, মেয়াদ শেষ, বা Workers AI-এর অনুমতি নেই।";
+  if (/404|no route|not found|model/i.test(m)) return "\n\nসম্ভাব্য কারণ: Model-এর নাম ঠিক নেই বা আপনার Account-এ নেই।";
+  if (/429|rate|limit|quota/i.test(m)) return "\n\nসম্ভাব্য কারণ: Cloudflare Workers AI-এর ফ্রি সীমা/Rate Limit শেষ।";
+  if (/environment|missing/i.test(m)) return "\n\nসম্ভাব্য কারণ: CLOUDFLARE_API_TOKEN বা CLOUDFLARE_ACCOUNT_ID Server-এ সেট করা নেই।";
+  if (/timeout|aborted/i.test(m)) return "\n\nসম্ভাব্য কারণ: AI উত্তর দিতে অনেক সময় নিচ্ছে (Timeout)।";
+  return "";
+}
+
+$("aiTestBtn").onclick = async () => {
+  const message = $("aiTestMsg").value.trim();
+  const box = $("aiTestResult");
+  if (!message) return toast("একটা মেসেজ লিখুন");
+
+  box.style.display = "block";
+  box.textContent = "AI ভাবছে...";
+  $("aiTestBtn").disabled = true;
+
+  try {
+    const d = await api("/api/ai-test", { method: "POST", body: JSON.stringify({ message }) });
+    box.textContent = "উত্তর:\n" + d.reply + "\n\n(" + (d.model || "model") + " • " + d.ms + " ms)";
+    loadStatus();
+  } catch (e) {
+    box.textContent = "❌ AI কাজ করছে না\n" + e.message + aiHint(e.message);
+    loadStatus();
+  } finally {
+    $("aiTestBtn").disabled = false;
+  }
+};
 
 // ================= BOT SETTINGS =================
 
@@ -1379,6 +1466,22 @@ $("replyForm").onsubmit = async (e) => {
 
 // ================= DASHBOARD SHELL (banner, health, mode, theme) =================
 
+function qrProblem() {
+  const q = lastStatus && lastStatus.qr;
+  if (!q) return false;
+  return q.configured === false || Boolean(q.lastError && (!q.lastOkAt || q.lastErrorAt > q.lastOkAt));
+}
+
+function aiProblem() {
+  const ai = lastStatus && lastStatus.ai;
+  return Boolean(ai && ai.lastError && (!ai.lastOkAt || ai.lastErrorAt > ai.lastOkAt));
+}
+
+function sessionProblem() {
+  const s = lastStatus && lastStatus.session;
+  return Boolean(s && s.store === "local" && s.lastError);
+}
+
 function statusOk() {
   return Boolean(lastStatus && !lastStatus.error && lastStatus.whatsappConnected && lastStatus.database === "online");
 }
@@ -1404,6 +1507,18 @@ function updateBanner() {
       "Open Connection", () => showPage("whatsapp"));
   } else if (lastStatus.database !== "online") {
     set("danger", "!", "Database offline", "Supabase সংযোগ কাজ করছে না। Environment Variable ও Supabase চেক করুন।", "Retry", () => loadStatus());
+  } else if (qrProblem()) {
+    set("warn", "!", "Customer-কে Payment QR পাঠানো যাচ্ছে না",
+      lastStatus.qr.configured === false ? "Payment QR আপলোড করা নেই। Customer শুধু নম্বর পাচ্ছে।" : String(lastStatus.qr.lastError).slice(0, 150),
+      "Payment পেজ", () => showPage("payment"));
+  } else if (aiProblem()) {
+    set("warn", "!", "AI Customer-কে উত্তর দিতে পারছে না",
+      String(lastStatus.ai.lastError).slice(0, 160),
+      "AI Test করুন", () => showPage("knowledge"));
+  } else if (sessionProblem()) {
+    set("warn", "!", "WhatsApp Login Supabase-এ সেভ হচ্ছে না",
+      "Restart হলে আবার QR Scan লাগবে। কারণ: " + String(lastStatus.session.lastError).slice(0, 140),
+      "Connection পেজ", () => showPage("whatsapp"));
   } else if (pendingCount > 0) {
     set("info", String(pendingCount), pendingCount + "টি Booking আপনার অপেক্ষায়", "Screenshot ও Team Info দেখে Approve বা Reject করুন।", "Review Bookings", () => showPage("bookings"));
   } else {
