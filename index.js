@@ -116,6 +116,7 @@ let lastCloseInfo = null;
 const sessionInfo = { store: "local", lastSavedAt: null, lastError: null };
 
 const qrHealth = { lastOkAt: null, lastError: null, lastErrorAt: null };
+const shotHealth = { lastOkAt: null, lastError: null, lastErrorAt: null };
 let qrCache = { url: null, buffer: null, mimetype: null, at: 0 };
 let lastQrAlertAt = 0;
 let replacedCount = 0;
@@ -1349,9 +1350,40 @@ async function handleIncomingImage(sock, jid, message) {
       .randomBytes(6)
       .toString("hex")}.${extension}`;
 
-    await uploadStorageFile(SCREENSHOT_BUCKET, filePath, buffer, mimeType);
+    // Bucket না থাকলে নিজে বানিয়ে (Private) আবার চেষ্টা। তবুও না হলে Customer-কে আটকাই না,
+    // Admin-কে ছবিসহ জানাই।
+    let storedPath = filePath;
 
-    session.payment_screenshot_path = filePath;
+    try {
+      try {
+        await uploadStorageFile(SCREENSHOT_BUCKET, filePath, buffer, mimeType);
+      } catch (error) {
+        if (!/bucket not found|not found|404/i.test(error.message)) throw error;
+        await ensureStorageBucket(SCREENSHOT_BUCKET, false);
+        await uploadStorageFile(SCREENSHOT_BUCKET, filePath, buffer, mimeType);
+      }
+
+      shotHealth.lastOkAt = new Date().toISOString();
+      shotHealth.lastError = null;
+    } catch (error) {
+      storedPath = null;
+      shotHealth.lastError = error.message;
+      shotHealth.lastErrorAt = new Date().toISOString();
+      console.error("Screenshot upload error:", error.message);
+
+      for (const number of ADMIN_NOTIFY_NUMBERS) {
+        try {
+          await sock.sendMessage(`${number}@s.whatsapp.net`, {
+            image: buffer,
+            mimetype: mimeType,
+            caption: `⚠️ Screenshot Server-এ সেভ হয়নি (${error.message.slice(0, 120)})\nCustomer: ${jid.split("@")[0]}\nSlot: ${SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key}`
+          });
+        } catch {}
+      }
+    }
+
+    // Screenshot পাওয়ার পর আগে শেষ ৪ ডিজিট, তারপর Team Form
+    session.payment_screenshot_path = storedPath;
     session.screenshot_received = true;
     session.stage = "WAIT_LAST4";
 
@@ -1360,7 +1392,9 @@ async function handleIncomingImage(sock, jid, message) {
     await saveChat(
       jid,
       "user",
-      `[Payment screenshot received: ${filePath}]`
+      storedPath
+        ? `[Payment screenshot received: ${storedPath}]`
+        : "[Payment screenshot received: not stored]"
     );
 
     await sendText(
@@ -1486,13 +1520,25 @@ async function handleCustomerText(sock, jid, text) {
       sock,
       `নতুন Booking Pending ❤️\nTeam: ${session.team_name}\nSlot: ${
         SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key
-      }\nCustomer: ${jid.split("@")[0]}\nDashboard থেকে Approve/Reject করুন।`
+      }\nCustomer: ${jid.split("@")[0]}\n(Group Link পাঠানো হয়েছে) Dashboard থেকে Approve/Reject করুন।`
     );
+
+    // Team Form শেষ হলেই Group Link দিয়ে দেই, তারপর অপেক্ষা করতে বলি
+    const groupLink = settings.group_links?.[session.selected_slot_key];
+
+    if (groupLink && /^https:\/\/chat\.whatsapp\.com\//i.test(groupLink)) {
+      await sendText(sock, jid, `আপনার CG/GROUP LINK ❤️\n${groupLink}`);
+    } else {
+      await notifyAdmins(
+        sock,
+        `⚠️ ${SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key}-এর Group Link সেট করা নেই বা ভুল। Customer ${jid.split("@")[0]}-কে Link পাঠানো যায়নি, Inbox থেকে নিজে পাঠান।`
+      );
+    }
 
     await sendText(
       sock,
       jid,
-      "কিছু সেকেন্ড ওয়েট করুন........\nএডমিন এসে আপনার তথ্য চেক করছে ❤️"
+      "কিছু সেকেন্ড ওয়েট করুন........\nএডমিন আপনার তথ্য চেক করে Approve করছে ❤️"
     );
     return;
   }
@@ -1744,14 +1790,8 @@ async function approveBooking(jid) {
     throw new Error("এই Booking এখন Approval-এর জন্য প্রস্তুত নয়");
   }
 
-  const settings = effectiveSettings(await getSettings());
-  const link = settings.group_links?.[session.selected_slot_key];
-
-  if (!link || !/^https:\/\/chat\.whatsapp\.com\//i.test(link)) {
-    throw new Error("এই ম্যাচের Group Link সেট করা নেই বা ভুল");
-  }
-
-  const message = `আপনার CG/GROUP LINK ❤️\n${link}`;
+  // Group Link Team Form শেষ হওয়ার সময়ই গেছে; এখানে শুধু Approve জানানো হয়
+  const message = "আপনার Booking এডমিন Approve করেছে ✅ ভালো খেলুন ❤️";
 
   // Send first; only mark approved after successful delivery.
   await waSocket.sendMessage(jid, { text: message });
@@ -1975,6 +2015,7 @@ app.get("/api/status", requireAdmin, async (req, res) => {
     lastDisconnect: lastCloseInfo,
     session: { ...sessionInfo },
     qr: { ...qrHealth, configured: qrConfigured },
+    screenshot: { ...shotHealth },
     ai: { ...aiHealth, models: CF_MODELS },
     keepAlive: Boolean(KEEP_ALIVE_URL),
     schema: { ...schemaIssue }
