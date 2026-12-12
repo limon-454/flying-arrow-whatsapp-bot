@@ -1507,6 +1507,10 @@ function updateBanner() {
       "Open Connection", () => showPage("whatsapp"));
   } else if (lastStatus.database !== "online") {
     set("danger", "!", "Database offline", "Supabase সংযোগ কাজ করছে না। Environment Variable ও Supabase চেক করুন।", "Retry", () => loadStatus());
+  } else if (lastStatus.schema && lastStatus.schema.missingColumns && lastStatus.schema.missingColumns.length) {
+    set("warn", "!", "Supabase টেবিলে কলাম নেই",
+      "booking_sessions-এ নেই: " + lastStatus.schema.missingColumns.join(", ") + "। supabase-fix.sql চালান (Supabase → SQL Editor)।",
+      "Retry", () => loadStatus());
   } else if (qrProblem()) {
     set("warn", "!", "Customer-কে Payment QR পাঠানো যাচ্ছে না",
       lastStatus.qr.configured === false ? "Payment QR আপলোড করা নেই। Customer শুধু নম্বর পাচ্ছে।" : String(lastStatus.qr.lastError).slice(0, 150),
