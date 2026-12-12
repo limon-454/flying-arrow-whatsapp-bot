@@ -1,6 +1,6 @@
 {
   "name": "flying-arrow-whatsapp-bot",
-  "version": "2.5.1",
+  "version": "2.5.3",
   "type": "module",
   "description": "FLYING ARROW Advanced WhatsApp AI Tournament Bot",
   "main": "index.js",
