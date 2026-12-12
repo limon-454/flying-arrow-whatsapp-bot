@@ -1283,7 +1283,7 @@ function renderBookings() {
         </div>
         ${pending ? `
           <div class="actions">
-            <button class="btn success small" onclick="approveBooking('${escapeHTML(jid)}', this)">Approve & Send Group Link</button>
+            <button class="btn success small" onclick="approveBooking('${escapeHTML(jid)}', this)">Approve</button>
             <button class="btn danger small" onclick="rejectBooking('${escapeHTML(jid)}', this)">Reject</button>
           </div>
         ` : ""}
@@ -1300,7 +1300,7 @@ async function viewScreenshot(jid) {
 }
 
 async function approveBooking(jid, button) {
-  if (!confirm("Approve this booking and send its group link?")) return;
+  if (!confirm("Approve this booking?")) return;
   if (button) button.disabled = true;
   try {
     const d = await api("/api/bookings/" + encodeURIComponent(jid) + "/approve", {
@@ -1308,7 +1308,7 @@ async function approveBooking(jid, button) {
       body: JSON.stringify({})
     });
     const note = d.booking && d.booking.slot_note;
-    toast(note ? "Booking approved. " + note : "Booking approved, Group Link পাঠানো হয়েছে");
+    toast(note ? "Booking approved. " + note : "Booking approved, Customer-কে জানানো হয়েছে");
     loadBookings();
     loadSlots();
   } catch (e) {
