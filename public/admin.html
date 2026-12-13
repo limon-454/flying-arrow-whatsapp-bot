@@ -1544,7 +1544,7 @@ function renderBookings() {
         <div class="booking-top">
           <div>
             <h4>${escapeHTML(b.team_name || "Team information pending")}</h4>
-            <p>Customer: ${escapeHTML(jid.split("@")[0])}</p>
+            <p>Customer: ${escapeHTML(whoIs(b).full)}</p>
             <p>Slot: ${escapeHTML(SLOT_NAMES[b.selected_slot_key] || b.selected_slot_key || "Not selected")}</p>
             <p>Stage: <span class="tag ${tagColor}">${escapeHTML(b.stage || "UNKNOWN")}</span></p>
           </div>
@@ -1630,6 +1630,18 @@ async function loadChats() {
   }
 }
 
+// কাস্টমারের নাম ও আসল নম্বর (না থাকলে ID)
+function whoIs(c) {
+  const id = String((c && c.jid) || "").split("@")[0];
+  const phone = c && c.phone ? "+" + c.phone : "";
+  const name = (c && c.name) || "";
+  return {
+    title: name || phone || id,
+    sub: name && phone ? phone : phone ? "" : "নম্বর পাওয়া যায়নি · ID " + id,
+    full: [name, phone].filter(Boolean).join(" · ") || id
+  };
+}
+
 function renderChatList() {
   const list = $("chatList");
 
@@ -1640,7 +1652,8 @@ function renderChatList() {
 
   list.innerHTML = currentChats.map((chat) => `
     <button class="${currentJid === chat.jid ? "selected" : ""}" onclick="openChat('${escapeHTML(chat.jid)}')">
-      <strong>${escapeHTML(chat.jid.split("@")[0])} ${chat.aiPaused ? '<span class="tag yellow">AI বন্ধ</span>' : ""}</strong>
+      <strong>${escapeHTML(whoIs(chat).title)} ${chat.aiPaused ? '<span class="tag yellow">AI বন্ধ</span>' : ""}</strong>
+      ${whoIs(chat).sub ? `<small>${escapeHTML(whoIs(chat).sub)}</small>` : ""}
       <small>${escapeHTML(chat.lastMessage || "No message")}</small>
       <small>${escapeHTML(fmtTime(chat.lastMessageAt))}</small>
     </button>
@@ -1669,6 +1682,31 @@ function updateAiToggle() {
   btn.className = "btn small " + (chat.aiPaused ? "success" : "warning");
 }
 
+// রিপ্লাই বক্সে টাইপ শুরু করলেই ওই চ্যাটে বট বন্ধ হয়ে যায়
+let lastAutoPause = { jid: "", at: 0 };
+
+$("replyText").addEventListener("input", async () => {
+  if (!currentJid || !$("replyText").value.trim()) return;
+
+  const chat = currentChats.find((c) => c.jid === currentJid);
+  const recently = lastAutoPause.jid === currentJid && Date.now() - lastAutoPause.at < 120000;
+  if ((chat && chat.aiPaused) || recently) return;
+
+  lastAutoPause = { jid: currentJid, at: Date.now() };
+
+  try {
+    await api("/api/chats/" + encodeURIComponent(currentJid) + "/ai", {
+      method: "POST",
+      body: JSON.stringify({ paused: true })
+    });
+    if (chat) chat.aiPaused = true;
+    renderChatList();
+    toast("এই চ্যাটে বট বন্ধ হয়েছে");
+  } catch (e) {
+    toast(e.message);
+  }
+});
+
 $("aiToggle").onclick = async () => {
   const chat = currentChats.find((c) => c.jid === currentJid);
   if (!chat) return;
@@ -1687,7 +1725,7 @@ $("aiToggle").onclick = async () => {
 
 async function openChat(jid) {
   currentJid = jid;
-  $("chatHead").textContent = jid.split("@")[0];
+  $("chatHead").textContent = whoIs(currentChats.find((c) => c.jid === jid) || { jid }).full;
   $("replyText").disabled = false;
   $("sendReply").disabled = false;
   renderChatList();
