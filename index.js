@@ -90,6 +90,18 @@ const EXT_BASE_URL = (
     ? "https://api.groq.com/openai/v1"
     : "https://api.openai.com/v1")
 ).replace(/\/$/, "");
+// ভয়েস মেসেজ → লেখা (Groq Whisper)। AI_PROVIDER=groq হলে একই Key-ই চলে।
+const STT_KEY = (
+  process.env.GROQ_API_KEY ||
+  (EXT_PROVIDER === "groq" ? EXT_API_KEY : "")
+).trim();
+const STT_MODEL = (process.env.STT_MODEL || "whisper-large-v3-turbo").trim();
+// কাস্টমারের পরপর পাঠানো ছোট মেসেজ এই সময় অপেক্ষা করে একসাথে জোড়া লাগে
+const BATCH_WAIT_MS = Math.max(0, Number(process.env.MESSAGE_BATCH_MS || 2500));
+// অসম্পূর্ণ Booking-এ নিজে থেকে রিমাইন্ডার (REMINDERS=off দিলে বন্ধ)
+const REMINDERS_ON = (process.env.REMINDERS || "on").toLowerCase() !== "off";
+const REMIND_AFTER_MIN = Math.max(5, Number(process.env.REMIND_AFTER_MIN || 20));
+
 const EXT_ACTIVE = Boolean(
   EXT_API_KEY && ["gemini", "deepseek", "groq", "openai"].includes(EXT_PROVIDER) && EXT_MODEL
 );
@@ -508,6 +520,210 @@ async function ensureHistoryLoaded(jid) {
     }
   } catch (error) {
     console.error("History load error:", error.message);
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ================= ভয়েস মেসেজ =================
+
+async function transcribeVoice(buffer) {
+  if (!STT_KEY) throw new Error("no-stt-key");
+
+  const form = new FormData();
+  form.append("file", new Blob([buffer], { type: "audio/ogg" }), "voice.ogg");
+  form.append("model", STT_MODEL);
+  form.append("language", "bn");
+  form.append("response_format", "json");
+  form.append("temperature", "0");
+  form.append(
+    "prompt",
+    "Flying Arrow e-sports, Free Fire, 8 PM, 9 PM, scrim, champion rush, slot, room id, bKash, Nagad, Rocket"
+  );
+
+  const response = await fetch(
+    "https://api.groq.com/openai/v1/audio/transcriptions",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${STT_KEY}` },
+      body: form,
+      signal: AbortSignal.timeout(40000)
+    }
+  );
+
+  const raw = await response.text();
+  if (!response.ok) {
+    throw new Error(`voice HTTP ${response.status}: ${raw.slice(0, 200)}`);
+  }
+
+  const data = JSON.parse(raw);
+  return String(data.text || "").trim();
+}
+
+async function handleVoice(sock, jid, msg) {
+  const audio = msg.message?.audioMessage;
+
+  if (!STT_KEY) {
+    if (!isHumanTakeover(jid)) {
+      await sendText(
+        sock,
+        jid,
+        "ভাই, আমি ভয়েস মেসেজ শুনতে পারছি না। একটু লিখে জানাবেন ❤️"
+      );
+    }
+    return;
+  }
+
+  if (Number(audio?.seconds || 0) > 90) {
+    if (!isHumanTakeover(jid)) {
+      await sendText(
+        sock,
+        jid,
+        "ভাই, ভয়েসটা অনেক বড়। সংক্ষেপে লিখে জানাবেন ❤️"
+      );
+    }
+    return;
+  }
+
+  let text = "";
+
+  try {
+    const buffer = await downloadMediaMessage(
+      msg,
+      "buffer",
+      {},
+      {
+        logger: P({ level: "silent" }),
+        reuploadRequest: sock.updateMediaMessage
+      }
+    );
+    text = await transcribeVoice(buffer);
+  } catch (error) {
+    console.error("Voice transcription error:", error.message);
+  }
+
+  if (!text) {
+    await saveChat(jid, "user", "[Voice message]");
+    if (!isHumanTakeover(jid)) {
+      await sendText(
+        sock,
+        jid,
+        "ভাই, ভয়েসটা ঠিকমতো বুঝতে পারিনি। একটু লিখে জানাবেন ❤️"
+      );
+    }
+    return;
+  }
+
+  console.log(`Voice → text (${jid.split("@")[0]}):`, text.slice(0, 120));
+  bufferCustomerText(sock, jid, text);
+}
+
+// ================= পরপর মেসেজ জোড়া লাগানো =================
+
+const textBuffers = new Map();
+const lastCustomerAt = new Map();
+
+function bufferCustomerText(sock, jid, text) {
+  const clean = String(text || "").trim();
+  if (!clean) return;
+
+  let buffer = textBuffers.get(jid);
+
+  if (!buffer) {
+    buffer = { parts: [], timer: null };
+    textBuffers.set(jid, buffer);
+
+    try {
+      (waSocket || sock).sendPresenceUpdate?.("composing", jid);
+    } catch {}
+  }
+
+  buffer.parts.push(clean);
+  if (buffer.timer) clearTimeout(buffer.timer);
+
+  const flush = () => {
+    clearTimeout(buffer.timer);
+    if (textBuffers.get(jid) === buffer) textBuffers.delete(jid);
+
+    const joined = buffer.parts.join("\n");
+    queueCustomerMessage(waSocket || sock, jid, () =>
+      handleCustomerText(waSocket || sock, jid, joined)
+    );
+  };
+
+  if (buffer.parts.length >= 8 || BATCH_WAIT_MS === 0) {
+    flush();
+  } else {
+    buffer.timer = setTimeout(flush, BATCH_WAIT_MS);
+  }
+}
+
+// ================= অটো রিমাইন্ডার =================
+
+const reminded = new Map();
+
+const REMINDER_TEXT = {
+  WAIT_SCREENSHOT: (slot) =>
+    `ভাই, ${slot ? slot + " ম্যাচের " : ""}পেমেন্টটা কি করেছেন? পেমেন্ট করে Screenshot পাঠালেই Booking এগিয়ে যাবে ❤️ স্লট সীমিত, তাই দেরি না করলে ভালো।`,
+  WAIT_LAST4: () =>
+    "ভাই, পেমেন্ট যে নম্বর থেকে করেছেন সেই নম্বরের শেষ ৪ ডিজিট লিখে দিন ❤️",
+  WAIT_TEAM_FORM: () =>
+    "ভাই, Team Form-টা পূরণ করে পাঠান, তাহলেই Booking সম্পন্ন হবে ❤️"
+};
+
+async function runReminders() {
+  if (!REMINDERS_ON) return;
+  if (!waSocket || botStatus !== "WhatsApp Connected") return;
+
+  // রাত ১টা–সকাল ৮টা কাউকে বিরক্ত করব না
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      hour: "2-digit",
+      hour12: false
+    }).format(new Date())
+  ) % 24;
+  if (hour >= 1 && hour < 8) return;
+
+  const rows = await sbRequest(
+    "booking_sessions?select=jid,stage,selected_slot_key,updated_at&stage=in.(WAIT_SCREENSHOT,WAIT_LAST4,WAIT_TEAM_FORM)&order=updated_at.desc&limit=100"
+  );
+
+  const now = Date.now();
+
+  for (const row of rows || []) {
+    const jid = row.jid;
+    const age = now - Date.parse(row.updated_at || 0);
+
+    if (!jid || !REMINDER_TEXT[row.stage]) continue;
+    if (!(age >= REMIND_AFTER_MIN * 60000) || age > 6 * 3600000) continue;
+
+    const key = `${row.stage}|${row.updated_at}`;
+    if (reminded.get(jid) === key) continue;
+
+    if (isHumanTakeover(jid) || chatQueues.has(jid) || textBuffers.has(jid)) {
+      continue;
+    }
+
+    // কাস্টমার সম্প্রতি কথা বললে বিরক্ত করব না
+    if (now - (lastCustomerAt.get(jid) || 0) < REMIND_AFTER_MIN * 60000) {
+      continue;
+    }
+
+    reminded.set(jid, key);
+    if (reminded.size > 2000) reminded.delete(reminded.keys().next().value);
+
+    try {
+      await ensureHistoryLoaded(jid);
+      await sendText(
+        waSocket,
+        jid,
+        REMINDER_TEXT[row.stage](SLOT_LABELS[row.selected_slot_key] || "")
+      );
+      await sleep(2500);
+    } catch (error) {
+      console.error("Reminder error:", error.message);
+    }
   }
 }
 
@@ -2312,6 +2528,8 @@ app.get("/api/status", requireAdmin, async (req, res) => {
     whatsappConnected: botStatus === "WhatsApp Connected",
     qrReady: Boolean(qrImage),
     server: "online",
+    voiceEnabled: Boolean(STT_KEY),
+    remindersOn: REMINDERS_ON,
     aiProvider: EXT_ACTIVE
       ? `${EXT_PROVIDER} (${EXT_MODEL}) → Cloudflare ব্যাকআপ`
       : "Cloudflare Workers AI",
@@ -3227,8 +3445,16 @@ async function connectWhatsApp() {
           content.documentMessage?.caption ||
           "";
 
-        await queueCustomerMessage(sock, jid, async () => {
-          if (imageMessage) {
+        lastCustomerAt.set(jid, Date.now());
+
+        // ভয়েস মেসেজ: লেখায় রূপান্তর করে সাধারণ মেসেজের মতো চালাই
+        if (content.audioMessage) {
+          queueCustomerMessage(sock, jid, () => handleVoice(sock, jid, msg));
+          continue;
+        }
+
+        if (imageMessage) {
+          queueCustomerMessage(sock, jid, async () => {
             const saved = await handleIncomingImage(sock, jid, msg);
             const caption = messageText.trim();
 
@@ -3236,13 +3462,12 @@ async function connectWhatsApp() {
             if (caption && (!saved || parseLast4(caption))) {
               await handleCustomerText(sock, jid, caption);
             }
-            return;
-          }
+          });
+          continue;
+        }
 
-          if (messageText.trim()) {
-            await handleCustomerText(sock, jid, messageText.trim());
-          }
-        });
+        // সাধারণ লেখা: পরপর পাঠানো মেসেজ একসাথে জোড়া লেগে একবার উত্তর পায়
+        bufferCustomerText(sock, jid, messageText);
       }
     });
   } catch (error) {
@@ -3293,6 +3518,12 @@ process.on("SIGINT", () => saveAndExit("SIGINT"));
 app.listen(PORT, () => {
   console.log("FLYING ARROW AI BOT server started on port", PORT);
   connectWhatsApp();
+
+  setInterval(() => {
+    runReminders().catch((error) =>
+      console.error("Reminder loop error:", error.message)
+    );
+  }, 5 * 60000);
 
   // Watchdog: Connection আটকে গেলে বা Timer হারিয়ে গেলে নিজে আবার চালু করে
   const watchdog = setInterval(() => {
