@@ -12,7 +12,8 @@ import makeWASocket, {
   downloadMediaMessage,
   fetchLatestBaileysVersion,
   makeCacheableSignalKeyStore,
-  Browsers
+  Browsers,
+  generateMessageID
 } from "@whiskeysockets/baileys";
 import QRCode from "qrcode";
 import P from "pino";
@@ -284,6 +285,35 @@ function isAdmin(req) {
   return true;
 }
 
+// বট নিজে যে মেসেজ পাঠায় তার ID মনে রাখি, যাতে এডমিনের নিজের টাইপ করা মেসেজ আলাদা করা যায়
+const botSentIds = new Map();
+
+function trackBotSend(sock) {
+  const rawSend = sock.sendMessage.bind(sock);
+
+  sock.sendMessage = (jid, content, options = {}) => {
+    const id = options.messageId || generateMessageID();
+    botSentIds.set(id, Date.now());
+    if (botSentIds.size > 3000) botSentIds.delete(botSentIds.keys().next().value);
+    return rawSend(jid, content, { ...options, messageId: id });
+  };
+}
+
+// এডমিন কাস্টমারের সাথে কথা বললে (Dashboard বা ফোন থেকে) বট ওই চ্যাটে চুপ থাকে
+function startHumanTakeover(jid) {
+  const until = Date.now() + HUMAN_TAKEOVER_MINUTES * 60000;
+  humanTakeover.set(jid, until);
+
+  // একই মানুষের LID ও আসল-নম্বর দুই রকম ID থাকলে দুটোতেই বট থামাই
+  const { phone } = contactInfo(jid);
+  if (!phone) return;
+
+  humanTakeover.set(`${phone}@s.whatsapp.net`, until);
+  for (const [otherJid, info] of contacts) {
+    if (info.phone === phone) humanTakeover.set(otherJid, until);
+  }
+}
+
 function isHumanTakeover(jid) {
   const until = humanTakeover.get(jid);
   if (!until) return false;
@@ -524,6 +554,107 @@ async function ensureHistoryLoaded(jid) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// ================= কাস্টমারের আসল নম্বর ও নাম =================
+// WhatsApp এখন অনেক Chat-এ লম্বা LID (যেমন 1319372...) দেখায়, আসল নম্বর নয়।
+// তাই মেসেজ আসার সময় আসল নম্বর ও প্রোফাইল-নাম মনে রেখে Supabase Storage-এ সেভ করি।
+
+const CONTACTS_FILE = "contacts.json";
+const contacts = new Map();
+let contactsTimer = null;
+
+function cleanPhone(value) {
+  const digits = String(value || "")
+    .split("@")[0]
+    .split(":")[0]
+    .replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15 ? digits : "";
+}
+
+function cleanName(value) {
+  return String(value || "")
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .trim()
+    .slice(0, 60);
+}
+
+function contactInfo(jid) {
+  const saved = contacts.get(jid) || {};
+  const phone =
+    saved.phone ||
+    (String(jid).endsWith("@s.whatsapp.net") ? cleanPhone(jid) : "");
+
+  return { name: saved.name || "", phone };
+}
+
+// অ্যাডমিন নোটিফিকেশনের জন্য: "নাম (+নম্বর)" বা শুধু নম্বর/ID
+function contactLabel(jid) {
+  const { name, phone } = contactInfo(jid);
+  const number = phone ? `+${phone}` : String(jid).split("@")[0];
+  return name ? `${name} (${number})` : number;
+}
+
+function rememberContact(jid, { name, phone } = {}) {
+  if (!jid) return;
+
+  const current = contacts.get(jid) || {};
+  const next = { ...current };
+  const newName = cleanName(name);
+  const newPhone = cleanPhone(phone);
+
+  if (newName) next.name = newName;
+  if (newPhone) next.phone = newPhone;
+
+  if (next.name === current.name && next.phone === current.phone) return;
+
+  contacts.set(jid, next);
+  if (contacts.size > 5000) contacts.delete(contacts.keys().next().value);
+
+  if (!contactsTimer) {
+    contactsTimer = setTimeout(() => {
+      contactsTimer = null;
+      saveContacts().catch((error) =>
+        console.error("Contacts save error:", error.message)
+      );
+    }, 10000);
+  }
+}
+
+async function saveContacts() {
+  if (!supabaseReady()) return;
+
+  const res = await fetch(sessionUrl(`/object/${SESSION_BUCKET}/${CONTACTS_FILE}`), {
+    method: "POST",
+    headers: sessionHeaders({
+      "Content-Type": "application/json",
+      "x-upsert": "true"
+    }),
+    body: JSON.stringify(Object.fromEntries(contacts)),
+    signal: AbortSignal.timeout(20000)
+  });
+
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+}
+
+async function loadContacts() {
+  if (!supabaseReady()) return;
+
+  const res = await fetch(sessionUrl(`/object/${SESSION_BUCKET}/${CONTACTS_FILE}`), {
+    headers: sessionHeaders(),
+    signal: AbortSignal.timeout(20000)
+  });
+
+  if (!res.ok) return; // ফাইল এখনো নেই
+
+  const saved = JSON.parse(await res.text());
+
+  for (const [jid, info] of Object.entries(saved || {})) {
+    const current = contacts.get(jid) || {};
+    contacts.set(jid, { ...info, ...current });
+  }
+
+  console.log(`Contacts loaded: ${contacts.size}`);
+}
 
 // ================= ভয়েস মেসেজ =================
 
@@ -1748,6 +1879,11 @@ async function createStorageSignedUrl(bucket, filePath) {
 // ================= SCREENSHOT HANDLING =================
 
 async function handleIncomingImage(sock, jid, message) {
+  if (isHumanTakeover(jid)) {
+    await saveChat(jid, "user", "[Image received]");
+    return false;
+  }
+
   const session = await getSession(jid);
 
   if (
@@ -1844,7 +1980,7 @@ async function handleIncomingImage(sock, jid, message) {
           await sock.sendMessage(`${number}@s.whatsapp.net`, {
             image: buffer,
             mimetype: mimeType,
-            caption: `⚠️ Screenshot Server-এ সেভ হয়নি (${error.message.slice(0, 120)})\nCustomer: ${jid.split("@")[0]}\nSlot: ${SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key}`
+            caption: `⚠️ Screenshot Server-এ সেভ হয়নি (${error.message.slice(0, 120)})\nCustomer: ${contactLabel(jid)}\nSlot: ${SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key}`
           });
         } catch {}
       }
@@ -1918,6 +2054,9 @@ async function handleCustomerText(sock, jid, text) {
 
   await saveChat(jid, "user", text);
   remember(jid, "user", text);
+
+  // এডমিন নিজে কথা বলছে: বট কিছুই বলবে না (মেসেজ শুধু Inbox-এ জমা থাকবে)
+  if (isHumanTakeover(jid)) return;
 
   // STEP 1: LAST FOUR DIGITS
   if (session.stage === "WAIT_LAST4") {
@@ -1997,7 +2136,7 @@ async function handleCustomerText(sock, jid, text) {
       sock,
       `নতুন Booking Pending ❤️\nTeam: ${session.team_name}\nSlot: ${
         SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key
-      }\nCustomer: ${jid.split("@")[0]}\n(Group Link পাঠানো হয়েছে) Dashboard থেকে Approve/Reject করুন।`
+      }\nCustomer: ${contactLabel(jid)}\n(Group Link পাঠানো হয়েছে) Dashboard থেকে Approve/Reject করুন।`
     );
 
     // Team Form শেষ হলেই Group Link দিয়ে দেই, তারপর অপেক্ষা করতে বলি
@@ -2008,7 +2147,7 @@ async function handleCustomerText(sock, jid, text) {
     } else {
       await notifyAdmins(
         sock,
-        `⚠️ ${SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key}-এর Group Link সেট করা নেই বা ভুল। Customer ${jid.split("@")[0]}-কে Link পাঠানো যায়নি, Inbox থেকে নিজে পাঠান।`
+        `⚠️ ${SLOT_LABELS[session.selected_slot_key] || session.selected_slot_key}-এর Group Link সেট করা নেই বা ভুল। Customer ${contactLabel(jid)}-কে Link পাঠানো যায়নি, Inbox থেকে নিজে পাঠান।`
       );
     }
 
@@ -2870,6 +3009,7 @@ app.get("/api/chats", requireAdmin, async (req, res) => {
 
       return {
         jid,
+        ...contactInfo(jid),
         messages: [...messages].reverse(),
         lastMessage: latest?.content || "",
         lastMessageAt: latest?.created_at || null,
@@ -2918,7 +3058,7 @@ app.post("/api/chats/:jid/reply", requireAdmin, async (req, res) => {
     remember(jid, "assistant", message);
     await saveChat(jid, "assistant", message);
 
-    humanTakeover.set(jid, Date.now() + HUMAN_TAKEOVER_MINUTES * 60000);
+    startHumanTakeover(jid);
 
     res.json({
       success: true,
@@ -2936,7 +3076,7 @@ app.post("/api/chats/:jid/ai", requireAdmin, (req, res) => {
     const paused = Boolean(req.body?.paused);
 
     if (paused) {
-      humanTakeover.set(jid, Date.now() + HUMAN_TAKEOVER_MINUTES * 60000);
+      startHumanTakeover(jid);
     } else {
       humanTakeover.delete(jid);
     }
@@ -2954,7 +3094,9 @@ app.get("/api/bookings", requireAdmin, async (req, res) => {
     const rows = await sbRequest(
       "booking_sessions?select=*&order=updated_at.desc&limit=200"
     );
-    res.json({ bookings: rows || [] });
+    res.json({
+      bookings: (rows || []).map((row) => ({ ...row, ...contactInfo(row.jid) }))
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -3303,6 +3445,7 @@ async function connectWhatsApp() {
       retryRequestDelayMs: 500
     });
 
+    trackBotSend(sock);
     waSocket = sock;
     let socketClosed = false;
 
@@ -3403,13 +3546,61 @@ async function connectWhatsApp() {
       }
     });
 
+    // WhatsApp যখন Contact-এর তালিকা দেয়, তখন LID ↔ আসল নম্বর মিলিয়ে রাখি
+    const onContacts = (list) => {
+      for (const c of list || []) {
+        try {
+          const name = c.name || c.notify || c.verifiedName || "";
+          const pnJid = String(c.id || "").endsWith("@s.whatsapp.net") ? c.id : c.phoneNumber || "";
+          const lidJid = String(c.id || "").endsWith("@lid") ? c.id : c.lid || "";
+
+          if (pnJid) rememberContact(pnJid, { name, phone: pnJid });
+          if (lidJid) rememberContact(lidJid, { name, phone: pnJid });
+        } catch {}
+      }
+    };
+
+    sock.ev.on("contacts.upsert", onContacts);
+    sock.ev.on("contacts.update", onContacts);
+
     // ================= INCOMING MESSAGES =================
 
     sock.ev.on("messages.upsert", async ({ messages, type }) => {
-      if (type !== "notify") return;
+      if (type !== "notify" && type !== "append") return;
 
       for (const msg of messages) {
-        if (!msg.message || msg.key.fromMe) continue;
+        // এডমিন নিজে ফোন/WhatsApp Web থেকে কাস্টমারকে লিখলে বট ওই চ্যাটে থেমে যায়
+        if (msg.message && msg.key.fromMe) {
+          const to = msg.key.remoteJid;
+          const fresh =
+            Date.now() / 1000 - Number(msg.messageTimestamp || 0) < 120;
+
+          if (
+            to &&
+            fresh &&
+            !to.endsWith("@g.us") &&
+            !to.endsWith("@newsletter") &&
+            to !== "status@broadcast" &&
+            !botSentIds.has(msg.key.id)
+          ) {
+            const typed =
+              msg.message.conversation ||
+              msg.message.extendedTextMessage?.text ||
+              msg.message.imageMessage?.caption ||
+              "";
+
+            startHumanTakeover(to);
+
+            if (typed.trim()) {
+              remember(to, "assistant", typed.trim());
+              saveChat(to, "assistant", typed.trim()).catch(() => {});
+            }
+          }
+          continue;
+        }
+
+        if (type !== "notify") continue;
+        if (!msg.message) continue;
 
         const jid = msg.key.remoteJid;
 
@@ -3421,6 +3612,13 @@ async function connectWhatsApp() {
         ) {
           continue;
         }
+
+        rememberContact(jid, {
+          name: msg.pushName,
+          phone: jid.endsWith("@s.whatsapp.net")
+            ? jid
+            : msg.key.senderPn || msg.key.participantPn || ""
+        });
 
         const messageId = msg.key.id;
         if (messageId) {
@@ -3507,6 +3705,10 @@ async function saveAndExit(signal) {
     await flushSession();
   } catch {}
 
+  try {
+    await saveContacts();
+  } catch {}
+
   process.exit(0);
 }
 
@@ -3517,6 +3719,9 @@ process.on("SIGINT", () => saveAndExit("SIGINT"));
 
 app.listen(PORT, () => {
   console.log("FLYING ARROW AI BOT server started on port", PORT);
+  loadContacts().catch((error) =>
+    console.error("Contacts load error:", error.message)
+  );
   connectWhatsApp();
 
   setInterval(() => {
