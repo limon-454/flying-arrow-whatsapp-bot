@@ -40,6 +40,13 @@ app.use((req, res, next) => {
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 
+// আলাদা "Approval Panel" (/approver): শুধু Approve/Reject আর Payment Screenshot দেখা যায়।
+// এই দুইটা Environment Variable সেট না করলে Approval Panel বন্ধ থাকে।
+const APPROVER_USERNAME = process.env.APPROVER_USERNAME || "";
+const APPROVER_PASSWORD = process.env.APPROVER_PASSWORD || "";
+// আলাদা Approver App (অন্য সার্ভারে চলা) এই গোপন Token দিয়ে শুধু Approve/Reject/Screenshot করতে পারে।
+const APPROVER_API_TOKEN = process.env.APPROVER_API_TOKEN || "";
+
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -141,6 +148,8 @@ let reconnectTimer = null;
 let connectionAttempts = 0;
 
 const adminSessions = new Map();
+const approverSessions = new Map();
+const approverSalt = crypto.randomBytes(16).toString("hex");
 const loginAttempts = new Map();
 const humanTakeover = new Map();
 const processedMessageIds = new Map();
@@ -3135,30 +3144,277 @@ app.post("/api/bookings/:jid/approve", requireAdmin, async (req, res) => {
   }
 });
 
+async function rejectBooking(jid) {
+  const session = await getSession(jid);
+
+  if (session.stage !== "PENDING_ADMIN") {
+    const error = new Error("Booking is not pending");
+    error.status = 400;
+    throw error;
+  }
+
+  if (waSocket && botStatus === "WhatsApp Connected") {
+    await sendText(
+      waSocket,
+      jid,
+      "ভাই, আপনার Booking এডমিন গ্রহণ করতে পারেনি। বিস্তারিত জানতে এডমিনের সঙ্গে যোগাযোগ করুন ❤️"
+    );
+  }
+
+  session.stage = "REJECTED";
+  session.admin_approved = false;
+  await saveSession(session);
+}
+
 app.post("/api/bookings/:jid/reject", requireAdmin, async (req, res) => {
   try {
-    const jid = safeJidLookup(req.params.jid);
-    const session = await getSession(jid);
-
-    if (session.stage !== "PENDING_ADMIN") {
-      return res.status(400).json({ error: "Booking is not pending" });
-    }
-
-    if (waSocket && botStatus === "WhatsApp Connected") {
-      await sendText(
-        waSocket,
-        jid,
-        "ভাই, আপনার Booking এডমিন গ্রহণ করতে পারেনি। বিস্তারিত জানতে এডমিনের সঙ্গে যোগাযোগ করুন ❤️"
-      );
-    }
-
-    session.stage = "REJECTED";
-    session.admin_approved = false;
-    await saveSession(session);
-
+    await rejectBooking(safeJidLookup(req.params.jid));
     res.json({ success: true });
   } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// ================= APPROVAL PANEL (আলাদা, সীমিত অ্যাক্সেস) =================
+// শুধু: অপেক্ষমাণ Booking দেখা, Payment Screenshot দেখা, Approve/Reject।
+// কাস্টমারের নম্বর, Inbox, Settings, Payment নম্বর—কিছুই এখান থেকে দেখা বা বদলানো যায় না।
+
+function isApprover(req) {
+  const apiToken = req.headers["x-approver-token"];
+  if (APPROVER_API_TOKEN && typeof apiToken === "string") {
+    return safeEqual(apiToken, APPROVER_API_TOKEN);
+  }
+
+  const token = getCookie(req, "fa_approver_session");
+  if (!token) return false;
+
+  const expiry = approverSessions.get(token);
+  if (!expiry) return false;
+
+  if (Date.now() >= expiry) {
+    approverSessions.delete(token);
+    return false;
+  }
+
+  return true;
+}
+
+function requireApprover(req, res, next) {
+  const usedToken = typeof req.headers["x-approver-token"] === "string";
+  const key = `tk:${req.ip || req.socket?.remoteAddress || "unknown"}`;
+  const now = Date.now();
+
+  // ভুল Token বারবার দিলে সাময়িক বন্ধ (আন্দাজে Token মেলানো ঠেকাতে)
+  const record = loginAttempts.get(key);
+  if (usedToken && record && record.blockedUntil > now) {
+    return res.status(429).json({ error: "অনেকবার ভুল Token। কিছুক্ষণ পরে চেষ্টা করুন" });
+  }
+
+  if (!isApprover(req)) {
+    if (usedToken) {
+      const current =
+        record && record.resetAt > now
+          ? record
+          : { fails: 0, resetAt: now + LOGIN_WINDOW_MS, blockedUntil: 0 };
+      current.fails += 1;
+      if (current.fails >= 10) current.blockedUntil = now + LOGIN_WINDOW_MS;
+      loginAttempts.set(key, current);
+    }
+    return res.status(401).json({ error: "Login দরকার" });
+  }
+
+  if (usedToken && record) loginAttempts.delete(key);
+  next();
+}
+
+// jid বাইরে না দিয়ে একটা অস্পষ্ট রেফারেন্স দেই
+function approverRef(jid) {
+  return crypto
+    .createHash("sha256")
+    .update(approverSalt + jid)
+    .digest("hex")
+    .slice(0, 20);
+}
+
+async function findApproverBooking(ref, stages) {
+  const rows = await sbRequest(
+    `booking_sessions?select=*&stage=in.(${stages.join(",")})&order=updated_at.desc&limit=200`
+  );
+  return (rows || []).find((row) => approverRef(row.jid) === String(ref));
+}
+
+// মোবাইলের আলাদা index.html (অন্য ঠিকানা থেকে খোলা) যেন শুধু Approver API ডাকতে পারে।
+// Cookie লাগে না, গোপন Token ছাড়া কিছু চলে না।
+app.use("/api/approver", (req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-approver-token");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Max-Age", "86400");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
+app.get("/approver", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "approver.html"));
+});
+
+app.post("/api/approver/login", (req, res) => {
+  if (!APPROVER_USERNAME || !APPROVER_PASSWORD) {
+    return res.status(503).json({
+      error: "Approval Panel চালু করা নেই (APPROVER_USERNAME ও APPROVER_PASSWORD সেট করুন)"
+    });
+  }
+
+  const ip = `ap:${req.ip || req.socket?.remoteAddress || "unknown"}`;
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+
+  if (record && record.blockedUntil > now) {
+    const minutes = Math.ceil((record.blockedUntil - now) / 60000);
+    return res.status(429).json({
+      error: `অনেকবার ভুল চেষ্টা হয়েছে। ${minutes} মিনিট পরে আবার চেষ্টা করুন`
+    });
+  }
+
+  const { username, password } = req.body || {};
+
+  if (
+    !safeEqual(username, APPROVER_USERNAME) ||
+    !safeEqual(password, APPROVER_PASSWORD)
+  ) {
+    const current =
+      record && record.resetAt > now
+        ? record
+        : { fails: 0, resetAt: now + LOGIN_WINDOW_MS, blockedUntil: 0 };
+
+    current.fails += 1;
+    if (current.fails >= MAX_LOGIN_FAILS) {
+      current.blockedUntil = now + LOGIN_WINDOW_MS;
+    }
+    loginAttempts.set(ip, current);
+
+    return res.status(401).json({ error: "ভুল Username অথবা Password" });
+  }
+
+  loginAttempts.delete(ip);
+
+  for (const [token, expiry] of approverSessions) {
+    if (expiry <= now) approverSessions.delete(token);
+  }
+  while (approverSessions.size >= 10) {
+    approverSessions.delete(approverSessions.keys().next().value);
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+  approverSessions.set(token, now + SESSION_MS);
+
+  res.setHeader(
+    "Set-Cookie",
+    `fa_approver_session=${token}; ${cookieFlags(req)}; Max-Age=${SESSION_MS / 1000}`
+  );
+
+  res.json({ success: true });
+});
+
+app.post("/api/approver/logout", requireApprover, (req, res) => {
+  approverSessions.delete(getCookie(req, "fa_approver_session"));
+  res.setHeader(
+    "Set-Cookie",
+    `fa_approver_session=; ${cookieFlags(req)}; Max-Age=0`
+  );
+  res.json({ success: true });
+});
+
+app.get("/api/approver/bookings", requireApprover, async (req, res) => {
+  try {
+    const since = new Date(Date.now() - 24 * 3600000).toISOString();
+
+    const [pending, done] = await Promise.all([
+      sbRequest(
+        "booking_sessions?select=*&stage=eq.PENDING_ADMIN&order=updated_at.asc&limit=100"
+      ),
+      sbRequest(
+        `booking_sessions?select=*&stage=in.(APPROVED,REJECTED)&updated_at=gte.${encodeURIComponent(
+          since
+        )}&order=updated_at.desc&limit=60`
+      )
+    ]);
+
+    const shape = (row) => ({
+      ref: approverRef(row.jid),
+      stage: row.stage,
+      slot: row.selected_slot_key || "",
+      team_name: row.team_name || "",
+      igl_name: row.igl_name || "",
+      player_names: row.player_names || "",
+      payment_method: row.payment_method || "",
+      payment_number: row.payment_number || "",
+      payment_last4: row.payment_last4 || "",
+      has_screenshot: Boolean(row.payment_screenshot_path),
+      updated_at: row.updated_at
+    });
+
+    res.json({
+      pending: (pending || []).map(shape),
+      done: (done || []).map(shape)
+    });
+  } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/approver/screenshot/:ref", requireApprover, async (req, res) => {
+  try {
+    const row = await findApproverBooking(req.params.ref, [
+      "PENDING_ADMIN",
+      "APPROVED",
+      "REJECTED"
+    ]);
+
+    if (!row || !row.payment_screenshot_path) {
+      return res.status(404).json({ error: "Screenshot পাওয়া যায়নি" });
+    }
+
+    const url = await createStorageSignedUrl(
+      SCREENSHOT_BUCKET,
+      row.payment_screenshot_path
+    );
+
+    res.json({ url });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/approver/approve/:ref", requireApprover, async (req, res) => {
+  try {
+    const row = await findApproverBooking(req.params.ref, ["PENDING_ADMIN"]);
+
+    if (!row) {
+      return res.status(404).json({ error: "Booking আর অপেক্ষায় নেই (হয়তো আগেই হয়ে গেছে)" });
+    }
+
+    await approveBooking(row.jid);
+    console.log(`Approval Panel: approved ${row.team_name || row.jid}`);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+app.post("/api/approver/reject/:ref", requireApprover, async (req, res) => {
+  try {
+    const row = await findApproverBooking(req.params.ref, ["PENDING_ADMIN"]);
+
+    if (!row) {
+      return res.status(404).json({ error: "Booking আর অপেক্ষায় নেই (হয়তো আগেই হয়ে গেছে)" });
+    }
+
+    await rejectBooking(row.jid);
+    console.log(`Approval Panel: rejected ${row.team_name || row.jid}`);
+    res.json({ success: true });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
   }
 });
 
