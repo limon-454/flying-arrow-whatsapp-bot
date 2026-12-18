@@ -2924,68 +2924,63 @@ app.get("/api/slots", requireAdmin, async (req, res) => {
   }
 });
 
+async function applySlotUpdate(key, body) {
+  const fail = (status, message) => {
+    const error = new Error(message);
+    error.status = status;
+    throw error;
+  };
+
+  if (!Object.hasOwn(SLOT_LABELS, key)) fail(400, "Invalid slot key");
+
+  const { price_tk, booked_slots, status, match_name } = body || {};
+
+  const update = { updated_at: new Date().toISOString() };
+
+  if (price_tk !== undefined) {
+    if (!Number.isInteger(price_tk) || price_tk < 1) fail(400, "Invalid price_tk");
+    update.price_tk = price_tk;
+  }
+
+  if (booked_slots !== undefined) {
+    if (!Number.isInteger(booked_slots) || booked_slots < 0 || booked_slots > 12) {
+      fail(400, "booked_slots must be 0-12");
+    }
+    update.booked_slots = booked_slots;
+  }
+
+  if (status !== undefined) {
+    if (!["AVAILABLE", "FULL", "OFF"].includes(status)) fail(400, "Invalid status");
+    update.status = status;
+  }
+
+  if (match_name !== undefined) {
+    if (typeof match_name !== "string" || !match_name.trim()) {
+      fail(400, "Invalid match_name");
+    }
+    update.match_name = match_name.trim().slice(0, 80);
+  }
+
+  const rows = await sbRequest(
+    `slot_schedules?slot_key=eq.${encodeURIComponent(key)}`,
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify(update)
+    }
+  );
+
+  if (!rows?.length) fail(404, "Slot not found");
+
+  return rows[0];
+}
+
 app.put("/api/slots/:key", requireAdmin, async (req, res) => {
   try {
-    const key = req.params.key;
-
-    if (!Object.hasOwn(SLOT_LABELS, key)) {
-      return res.status(400).json({ error: "Invalid slot key" });
-    }
-
-    const { price_tk, booked_slots, status, match_name } = req.body || {};
-
-    const update = { updated_at: new Date().toISOString() };
-
-    if (price_tk !== undefined) {
-      if (!Number.isInteger(price_tk) || price_tk < 1) {
-        return res.status(400).json({ error: "Invalid price_tk" });
-      }
-      update.price_tk = price_tk;
-    }
-
-    if (booked_slots !== undefined) {
-      if (
-        !Number.isInteger(booked_slots) ||
-        booked_slots < 0 ||
-        booked_slots > 12
-      ) {
-        return res
-          .status(400)
-          .json({ error: "booked_slots must be 0-12" });
-      }
-      update.booked_slots = booked_slots;
-    }
-
-    if (status !== undefined) {
-      if (!["AVAILABLE", "FULL", "OFF"].includes(status)) {
-        return res.status(400).json({ error: "Invalid status" });
-      }
-      update.status = status;
-    }
-
-    if (match_name !== undefined) {
-      if (typeof match_name !== "string" || !match_name.trim()) {
-        return res.status(400).json({ error: "Invalid match_name" });
-      }
-      update.match_name = match_name.trim().slice(0, 80);
-    }
-
-    const rows = await sbRequest(
-      `slot_schedules?slot_key=eq.${encodeURIComponent(key)}`,
-      {
-        method: "PATCH",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify(update)
-      }
-    );
-
-    if (!rows?.length) {
-      return res.status(404).json({ error: "Slot not found" });
-    }
-
-    res.json({ success: true, slot: rows[0] });
+    const slot = await applySlotUpdate(req.params.key, req.body);
+    res.json({ success: true, slot });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(error.status || 500).json({ error: error.message });
   }
 });
 
@@ -3360,6 +3355,47 @@ app.get("/api/approver/bookings", requireApprover, async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+app.get("/api/approver/status", requireApprover, (req, res) => {
+  res.json({
+    whatsapp: botStatus === "WhatsApp Connected",
+    status: botStatus
+  });
+});
+
+app.get("/api/approver/slots", requireApprover, async (req, res) => {
+  try {
+    const slots = await getSlots();
+    res.json({
+      slots: slots.map((slot) => ({
+        slot_key: slot.slot_key,
+        match_name: slot.match_name || SLOT_LABELS[slot.slot_key] || slot.slot_key,
+        price_tk: slot.price_tk,
+        booked_slots: slot.booked_slots,
+        total_slots: slot.total_slots,
+        status: slot.status
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post("/api/approver/slots/:key", requireApprover, async (req, res) => {
+  try {
+    // মোবাইল অ্যাপ থেকে শুধু এই ৩টা বদলানো যায়
+    const { price_tk, booked_slots, status } = req.body || {};
+    const slot = await applySlotUpdate(req.params.key, {
+      price_tk,
+      booked_slots,
+      status
+    });
+    console.log(`Mobile app: slot ${req.params.key} updated`);
+    res.json({ success: true, slot });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
   }
 });
 
